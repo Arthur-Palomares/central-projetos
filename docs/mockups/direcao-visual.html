@@ -1,0 +1,182 @@
+<h2>Qual direção visual pra Central?</h2>
+<p class="subtitle">A mesma tela inicial ("Hoje") em dois estilos, no desktop e no celular. Clique na que te agrada mais. Cada projeto tem a sua cor (IQuattro laranja, Dominit verde, Injection roxo, Legion azul).</p>
+
+<style>
+  .cx *{box-sizing:border-box;margin:0;padding:0}
+  .cx{font-family:Inter,system-ui,sans-serif;font-size:11px;line-height:1.35}
+  .cx .row{display:flex;gap:14px;align-items:flex-start}
+  .cx .desk{flex:1;border-radius:10px;overflow:hidden;display:flex;min-height:330px}
+  .cx .side{width:128px;padding:10px 8px;display:flex;flex-direction:column;gap:3px}
+  .cx .side .lg{font-weight:800;font-size:12px;margin-bottom:8px}
+  .cx .side .it{padding:4px 6px;border-radius:5px;display:flex;align-items:center;gap:6px}
+  .cx .side .sub{padding-left:20px;opacity:.75}
+  .cx .dot{width:7px;height:7px;border-radius:2px;flex:none}
+  .cx .main{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .cx .h{font-weight:800;font-size:15px}
+  .cx .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .cx .k{border-radius:7px;padding:7px 8px}
+  .cx .k .n{font-weight:800;font-size:16px}
+  .cx .k .l{font-size:8.5px;text-transform:uppercase;letter-spacing:.6px;opacity:.65;margin-top:2px}
+  .cx .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
+  .cx .card{border-radius:7px;padding:8px}
+  .cx .ct{font-weight:700;font-size:10.5px;margin-bottom:6px;display:flex;justify-content:space-between}
+  .cx table{width:100%;border-collapse:collapse;font-size:10px}
+  .cx td{padding:4px 3px;white-space:nowrap}
+  .cx .chk{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .cx .tag{font-size:8.5px;padding:1px 5px;border-radius:9px;font-weight:600}
+  .cx .src{font-size:8.5px;opacity:.6;font-family:'JetBrains Mono',monospace}
+  .cx .bars{display:flex;align-items:flex-end;gap:4px;height:62px}
+  .cx .bars i{flex:1;border-radius:2px 2px 0 0;display:block}
+  .cx .phone{width:170px;border-radius:18px;padding:10px 8px 0;min-height:330px;display:flex;flex-direction:column;gap:7px;flex:none}
+  .cx .phone .h{font-size:13px}
+  .cx .pk{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .cx .pt{border-radius:7px;padding:6px 7px;display:flex;flex-direction:column;gap:3px}
+  .cx .nav{margin-top:auto;display:flex;justify-content:space-around;padding:8px 0;font-size:8.5px;font-weight:600}
+  .cx .sug{font-size:9px;border-radius:6px;padding:5px 7px;display:flex;justify-content:space-between;align-items:center}
+
+  /* A: claro executivo */
+  .A .desk,.A .phone{background:#F4F5F8;color:#1B2033;border:1px solid #E6E8EF}
+  .A .side{background:#202945;color:#fff}
+  .A .side .on{background:rgba(255,255,255,.12)}
+  .A .h{font-family:Sora,Inter,sans-serif;color:#161C2E}
+  .A .k,.A .card,.A .pt{background:#fff;border:1px solid #E6E8EF}
+  .A .k.hl{background:#202945;color:#fff;border-color:#202945}
+  .A td{border-bottom:1px solid #EFF1F6}
+  .A .chk{border:1.5px solid #8A8FA3}
+  .A .sug{background:#FFF6E6;border:1px solid #F3DCA6;color:#8A5A00}
+  .A .nav{border-top:1px solid #E6E8EF;color:#8A8FA3}.A .nav b{color:#202945}
+  .A .bars i{background:#324875}.A .bars i.g{background:#8A8FA3}
+
+  /* B: escuro */
+  .B .desk,.B .phone{background:#0B1120;color:#E2E8F0;border:1px solid #1E293B}
+  .B .side{background:#0F172A;border-right:1px solid #1E293B}
+  .B .side .on{background:rgba(99,102,241,.18);color:#C7D2FE}
+  .B .h{color:#fff}
+  .B .k,.B .card,.B .pt{background:#111a2e;border:1px solid #1E293B}
+  .B .k.hl{background:linear-gradient(135deg,#6366f1,#4338ca);border-color:#4f46e5}
+  .B td{border-bottom:1px solid #1E293B}
+  .B .chk{border:1.5px solid #64748B}
+  .B .sug{background:rgba(250,178,25,.1);border:1px solid rgba(250,178,25,.3);color:#FCD34D}
+  .B .nav{border-top:1px solid #1E293B;color:#64748B}.B .nav b{color:#A5B4FC}
+  .B .bars i{background:#6366f1}.B .bars i.g{background:#334155}
+
+  .p-iq{background:#FF5100}.p-dm{background:#16A34A}.p-in{background:#7C3AED}.p-lg{background:#2563EB}
+  .t-iq{background:#FFE3D6;color:#C23E00}.t-dm{background:#DCFCE7;color:#15803D}.t-in{background:#EDE9FE;color:#6D28D9}.t-lg{background:#DBEAFE;color:#1D4ED8}
+  .B .t-iq{background:rgba(255,81,0,.15);color:#FF8A50}.B .t-dm{background:rgba(22,163,74,.15);color:#4ADE80}.B .t-in{background:rgba(124,58,237,.18);color:#C4B5FD}.B .t-lg{background:rgba(37,99,235,.18);color:#93C5FD}
+</style>
+
+<div class="options">
+
+<div class="option" data-choice="a" onclick="toggleSelect(this)">
+ <div class="letter">A</div>
+ <div class="content" style="width:100%">
+  <h3>Claro executivo</h3>
+  <p>Na linha dos seus relatórios da IQuattro: fundo claro, menu navy, títulos fortes. Lê bem de dia e no sol, no celular.</p>
+  <div class="cx A" style="margin-top:10px">
+   <div class="row">
+    <div class="desk">
+     <div class="side">
+      <div class="lg">◆ Central</div>
+      <div class="it on">☀ Hoje</div><div class="it">✓ Tarefas</div><div class="it">▤ Campanhas</div><div class="it">✎ Relatórios</div>
+      <div style="height:8px"></div>
+      <div class="it"><span class="dot p-iq"></span>IQuattro</div>
+      <div class="it"><span class="dot p-dm"></span>Dominit</div>
+      <div class="it"><span class="dot p-in"></span>Injection</div>
+      <div class="it sub">Cliente A</div><div class="it sub">Cliente B</div>
+      <div class="it"><span class="dot p-lg"></span>Legion Elite</div>
+     </div>
+     <div class="main">
+      <div class="h">Hoje · qui 04/12</div>
+      <div class="kp">
+       <div class="k hl"><div class="n">12</div><div class="l">Tarefas abertas</div></div>
+       <div class="k"><div class="n">4</div><div class="l">Sugeridas (WhatsApp)</div></div>
+       <div class="k"><div class="n">3</div><div class="l">Relatórios a revisar</div></div>
+       <div class="k"><div class="n">R$ 8,4k</div><div class="l">Mídia na semana</div></div>
+      </div>
+      <div class="grid2">
+       <div class="card"><div class="ct">Tarefas <span class="src">filtrar ▾</span></div>
+        <table>
+         <tr><td><span class="chk"></span></td><td>Ajustar campanha ERP</td><td><span class="tag t-iq">IQuattro</span></td><td class="src">Trello · Flávio</td><td>hoje</td></tr>
+         <tr><td><span class="chk"></span></td><td>Trocar criativo remarketing</td><td><span class="tag t-lg">Legion</span></td><td class="src">WhatsApp · Rice</td><td>hoje</td></tr>
+         <tr><td><span class="chk"></span></td><td>Subir campanha Black</td><td><span class="tag t-in">Inj · Cliente A</span></td><td class="src">Áudio · 02/12</td><td>sex</td></tr>
+         <tr><td><span class="chk"></span></td><td>Revisar fluxo de cadastro</td><td><span class="tag t-dm">Dominit</span></td><td class="src">WhatsApp · Eduardo</td><td>seg</td></tr>
+        </table>
+       </div>
+       <div class="card"><div class="ct">Investimento · 7 dias</div>
+        <div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i class="g" style="height:30%"></i><i class="g" style="height:25%"></i></div>
+        <div class="src" style="margin-top:5px">Meta ▮  Google ▮ · todos os clientes</div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="phone">
+     <div class="h">Hoje</div>
+     <div class="pk"><div class="k hl"><div class="n">12</div><div class="l">Abertas</div></div><div class="k"><div class="n">4</div><div class="l">Sugeridas</div></div></div>
+     <div class="sug">4 sugestões do WhatsApp <b>revisar ›</b></div>
+     <div class="pt"><span class="tag t-iq" style="align-self:flex-start">IQuattro</span><b>Ajustar campanha ERP</b><span class="src">Trello · Flávio · hoje</span></div>
+     <div class="pt"><span class="tag t-lg" style="align-self:flex-start">Legion</span><b>Trocar criativo remarketing</b><span class="src">WhatsApp · Rice · hoje</span></div>
+     <div class="nav"><b>Hoje</b><span>Tarefas</span><span>Campanhas</span><span>Relatórios</span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="option" data-choice="b" onclick="toggleSelect(this)">
+ <div class="letter">B</div>
+ <div class="content" style="width:100%">
+  <h3>Escuro painel</h3>
+  <p>Na linha do seu Painel Comercial: fundo escuro, destaque índigo, números brilhando. Cansa menos à noite e deixa os gráficos em evidência.</p>
+  <div class="cx B" style="margin-top:10px">
+   <div class="row">
+    <div class="desk">
+     <div class="side">
+      <div class="lg">◆ Central</div>
+      <div class="it on">☀ Hoje</div><div class="it">✓ Tarefas</div><div class="it">▤ Campanhas</div><div class="it">✎ Relatórios</div>
+      <div style="height:8px"></div>
+      <div class="it"><span class="dot p-iq"></span>IQuattro</div>
+      <div class="it"><span class="dot p-dm"></span>Dominit</div>
+      <div class="it"><span class="dot p-in"></span>Injection</div>
+      <div class="it sub">Cliente A</div><div class="it sub">Cliente B</div>
+      <div class="it"><span class="dot p-lg"></span>Legion Elite</div>
+     </div>
+     <div class="main">
+      <div class="h">Hoje · qui 04/12</div>
+      <div class="kp">
+       <div class="k hl"><div class="n">12</div><div class="l">Tarefas abertas</div></div>
+       <div class="k"><div class="n">4</div><div class="l">Sugeridas (WhatsApp)</div></div>
+       <div class="k"><div class="n">3</div><div class="l">Relatórios a revisar</div></div>
+       <div class="k"><div class="n">R$ 8,4k</div><div class="l">Mídia na semana</div></div>
+      </div>
+      <div class="grid2">
+       <div class="card"><div class="ct">Tarefas <span class="src">filtrar ▾</span></div>
+        <table>
+         <tr><td><span class="chk"></span></td><td>Ajustar campanha ERP</td><td><span class="tag t-iq">IQuattro</span></td><td class="src">Trello · Flávio</td><td>hoje</td></tr>
+         <tr><td><span class="chk"></span></td><td>Trocar criativo remarketing</td><td><span class="tag t-lg">Legion</span></td><td class="src">WhatsApp · Rice</td><td>hoje</td></tr>
+         <tr><td><span class="chk"></span></td><td>Subir campanha Black</td><td><span class="tag t-in">Inj · Cliente A</span></td><td class="src">Áudio · 02/12</td><td>sex</td></tr>
+         <tr><td><span class="chk"></span></td><td>Revisar fluxo de cadastro</td><td><span class="tag t-dm">Dominit</span></td><td class="src">WhatsApp · Eduardo</td><td>seg</td></tr>
+        </table>
+       </div>
+       <div class="card"><div class="ct">Investimento · 7 dias</div>
+        <div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i class="g" style="height:30%"></i><i class="g" style="height:25%"></i></div>
+        <div class="src" style="margin-top:5px">Meta ▮  Google ▮ · todos os clientes</div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="phone">
+     <div class="h">Hoje</div>
+     <div class="pk"><div class="k hl"><div class="n">12</div><div class="l">Abertas</div></div><div class="k"><div class="n">4</div><div class="l">Sugeridas</div></div></div>
+     <div class="sug">4 sugestões do WhatsApp <b>revisar ›</b></div>
+     <div class="pt"><span class="tag t-iq" style="align-self:flex-start">IQuattro</span><b>Ajustar campanha ERP</b><span class="src">Trello · Flávio · hoje</span></div>
+     <div class="pt"><span class="tag t-lg" style="align-self:flex-start">Legion</span><b>Trocar criativo remarketing</b><span class="src">WhatsApp · Rice · hoje</span></div>
+     <div class="nav"><b>Hoje</b><span>Tarefas</span><span>Campanhas</span><span>Relatórios</span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+</div>
+
+<p class="subtitle" style="margin-top:14px">Dá pra ter os dois com um botão de claro/escuro. A pergunta aqui é qual vira o padrão e qual é o "jeito" da Central.</p>

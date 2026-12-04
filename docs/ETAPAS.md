@@ -1,0 +1,91 @@
+# Central: etapas de construção
+
+*04/12/2026 · ordem de construção do app, do Conector e das automações*
+
+Leia antes: [ESPECIFICACAO.md](ESPECIFICACAO.md), que diz **o quê** e **por quê**. Este arquivo diz **em que ordem**.
+
+**Como trabalhar cada etapa:**
+1. Antes de codar, escreva o plano detalhado da etapa em `docs/superpowers/plans/AAAA-MM-DD-etapa-N-<nome>.md` (skill `superpowers:writing-plans`), com testes primeiro. A etapa 1 já tem um plano ([2026-12-04-etapa-1-nucleo.md](superpowers/plans/2026-12-04-etapa-1-nucleo.md)) que **precisa ser revisado** contra a especificação. Veja "Ajustes ao plano da etapa 1" abaixo.
+2. Mostre o plano ao Arthur e espere o ok.
+3. Implemente numa branch `etapa-N-<nome>` e abra PR. Ele aprova o merge.
+4. Ao terminar, marque a etapa aqui como ✅ com a data e registre o que mudou em `docs/historico-construcao.md`.
+
+**Status:** ⬜ não começou · 🟨 em andamento · ✅ pronta
+
+---
+
+## Etapa 0: Fundação e conexão ⬜
+
+**Objetivo:** provar, antes de qualquer tela, que a base existe e que **o Claude consegue ler e gravar nela a partir de uma conversa na nuvem neste repositório**. É o requisito número 1 do Arthur.
+
+- Projeto Supabase **novo** chamado `central` (região `sa-east-1`), na conta do Arthur. Mostrar o custo ao Arthur antes de criar; deve ser US$ 0.
+- Esquema inicial com RLS: `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `caixa_entrada`, `relatorios`, `relatorio_anexos`, `metricas_campanha`, `contas_anuncio`, `sincronizacoes`. Isso já cobre o que o protótipo usa e o que vem depois.
+- Seed com os 4 projetos, cores e clientes conhecidos.
+- **Script `scripts/central`** (Node/TS, roda com `npx tsx`) para listar e criar tarefas e ver projeto/métricas pela API do Supabase, usando `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` do ambiente. É o plano B de acesso.
+- Documentar no `CLAUDE.md` como a conversa acessa os dados.
+- **Configurar com o Arthur o ambiente de nuvem do Claude Code:**
+  - variáveis de ambiente com as chaves;
+  - acesso de rede liberado para `*.supabase.co` e, depois, para o domínio do Conector na Vercel.
+- **Teste de aceite:** numa conversa **nova, na nuvem, aberta pelo celular**, neste repositório, o Claude responde "quantas tarefas abertas tenho por projeto?" lendo a base, e cria uma tarefa que aparece no painel do Supabase.
+
+## Etapa 1: Núcleo conectado (app + Conector) ⬜
+
+**Objetivo:** o Arthur troca o protótipo pelo app e conversa com o Claude sobre os mesmos dados, no chat ou no repositório.
+
+- App Next.js na **pasta `app/` deste repositório**, publicado na Vercel (projeto novo, plano grátis), instalável no celular.
+- Login por link mágico; só o Arthur.
+- Telas, seguindo o protótipo e o mockup:
+  - **Hoje:** KPIs, atrasadas, hoje, próximos 7 dias, sugestões, carga por projeto.
+  - **Projeto:** lista por cliente, painel da tarefa, nova tarefa.
+  - **Retornos pendentes.**
+  - **Caixa de entrada**, com ditado no celular.
+  - **Relatórios:** lista, edição, anexos PDF/HTML, "copiar texto", marcar enviado.
+- **Conector da Central** (MCP em `app/api/mcp/...`) com as ferramentas da seção 6.4 da especificação, exceto métricas.
+- **`.mcp.json`** na raiz do repositório apontando para o Conector via variável de ambiente (`CENTRAL_MCP_URL`). Plano B: `scripts/central`.
+- Conector adicionado no app do Claude (claude.ai → Conectores).
+- Migrar os dados do protótipo (artifact) para o Supabase.
+- **Teste de aceite:** criar tarefa pelo Claude no celular (chat **e** repositório) e vê-la no app; concluir no app e o Claude deixar de listá-la.
+
+## Etapa 2: Demandas entrando sozinhas (Trello) ⬜
+
+- Sincronização do Trello da IQuattro (só leitura), com cron diário da Vercel e botão "Sincronizar agora".
+- Cards novos entram como **sugestão**; cards já aceitos são atualizados sem duplicar.
+- Rotina diária do Claude: resumo da manhã + sugestões agrupadas.
+- **Teste de aceite:** um card novo no Trello aparece como sugestão no app no dia seguinte, sem duplicar ao sincronizar de novo.
+
+## Etapa 3: Resultados (métricas e relatórios automáticos) ⬜
+
+- Coleta diária de métricas Meta e Google por cliente (`contas_anuncio` → `metricas_campanha`), via cron da Vercel com tokens de API. Google via AdLoop ou API; Meta via API de marketing.
+- Tela **Campanhas** e painel de números na página do cliente (semana vs. anterior).
+- Ferramenta `ver_metricas` no Conector.
+- Rotina semanal do Claude: rascunho de relatório por cliente (texto + PDF + HTML) gravado e anexado, no formato de [automacao-relatorios.md](automacao-relatorios.md), adaptado ao Supabase.
+- **Teste de aceite:** na sexta, cada cliente ativo tem rascunho com os números certos, e o Claude explica uma variação de custo usando os mesmos dados da tela.
+
+## Etapa 4: WhatsApp (só leitura) ⬜
+
+- Ponte `whatsapp-mcp` numa VM grátis do Google Cloud. Só as conversas da lista permitida vão para a base.
+- Mensagens viram sugestões de tarefa; retornos "sem resposta" e "prometido" detectados.
+- Alerta no app se a ponte cair.
+- **Teste de aceite:** um pedido do Rice no WhatsApp aparece como sugestão na Legion, e a Central avisa quando o Eduardo está sem resposta há mais de X horas.
+
+## Etapa 5: Claude agindo nos anúncios ⬜
+
+- Subir criativo pelo Claude, sempre **pausado**, sabendo de qual cliente é cada conta.
+- Ações sugeridas a partir das métricas ("pausar anúncio X com CPL alto?"), executadas só com confirmação.
+
+## Etapa 6: Áudio e reuniões ⬜
+
+- Upload de áudio ou gravação → transcrição (Groq) → tarefas sugeridas.
+
+---
+
+## Ajustes ao plano da etapa 1 (revisar antes de executar)
+
+O plano em `superpowers/plans/2026-12-04-etapa-1-nucleo.md` foi escrito antes destas decisões. Ao revisá-lo:
+
+1. **Repositório:** o código vai para **este repositório** (`Arthur-Palomares/central-projetos`), na pasta `app/`, e não para um repositório separado `central`. Clone local fora do OneDrive (ex.: `C:\dev\central-projetos`), porque `node_modules` trava a sincronização.
+2. **Ordem:** a parte de banco e acesso do Claude (tasks 2 e 7) vem **primeiro**, na etapa 0.
+3. **Escopo:** incluir retornos, caixa de entrada e relatórios com anexos, que o protótipo já validou. O Trello sai para a etapa 2.
+4. **Acesso na nuvem:** adicionar `.mcp.json` + variáveis de ambiente + plano B `scripts/central`.
+5. **Sem chat com LLM embutido** no app. Botões "Perguntar ao Claude" abrem o Claude com a pergunta pronta.
+6. O design system já está descrito nas "Global Constraints" do plano. O mockup está em `docs/mockups/`.

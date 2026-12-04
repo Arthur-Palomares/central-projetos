@@ -1,0 +1,251 @@
+<h2>Central · estrutura no estilo Notion</h2>
+<p class="subtitle">A organização do seu print (barra lateral com páginas, página com capa e título, lista com visões e painel lateral que abre o item) com o design system da Central: Fira, azul + âmbar, cores por projeto, gráficos e números. Abre no escuro, como o seu Notion. O botão troca o tema.</p>
+
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.nz{--bg:#191919;--side:#202020;--card:#252525;--hover:#2C2C2C;--fg:#E6E6E6;--fg2:#FFFFFF;--mut:#9B9B9B;--mut2:#6B6B6B;--line:#2F2F2F;--pri:#3B82F6;--pri-bg:rgba(59,130,246,.16);--acc:#F59E0B;--acc-bg:rgba(245,158,11,.14);--ok:#4ADE80;--ok-bg:rgba(74,222,128,.12);--bad:#F87171;--bad-bg:rgba(248,113,113,.13);
+ font-family:'Fira Sans',system-ui,sans-serif;font-size:12.5px;line-height:1.45;color:var(--fg)}
+.nz.light{--bg:#FFFFFF;--side:#F7F7F5;--card:#FFFFFF;--hover:#F1F1EF;--fg:#37352F;--fg2:#191919;--mut:#787774;--mut2:#A5A29C;--line:#E9E9E7;--pri:#1E40AF;--pri-bg:#DBEAFE;--acc:#B45309;--acc-bg:#FEF3C7;--ok:#15803D;--ok-bg:#DCFCE7;--bad:#DC2626;--bad-bg:#FEE2E2}
+.nz *{box-sizing:border-box;margin:0;padding:0}
+.nz .num,.nz .mono{font-family:'Fira Code',monospace;font-variant-numeric:tabular-nums}
+.nz svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nz .sec{margin:20px 0 8px;font-weight:700;font-size:14px;color:#93C5FD}
+.nz{overflow-x:auto}
+.nz .app{min-width:1040px;display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:560px}
+.nz .side{width:220px;background:var(--side);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;gap:1px;flex:none;overflow:hidden}
+.nz .search{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--mut);margin-bottom:8px}
+.nz .search kbd{margin-left:auto;font:10px 'Fira Code';background:var(--hover);padding:1px 5px;border-radius:4px}
+.nz .it{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;color:var(--fg);cursor:pointer;min-height:30px}
+.nz .it:hover{background:var(--hover)}
+.nz .it.on{background:var(--hover);color:var(--fg2);font-weight:600}
+.nz .it .badge{margin-left:auto;font:600 10px 'Fira Code';padding:1px 6px;border-radius:9px}
+.nz .lab{font-size:10.5px;color:var(--mut);margin:12px 8px 3px;font-weight:600}
+.nz .sub{padding-left:30px;font-size:12px;color:var(--mut)}
+.nz .pic{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;color:#fff;font:700 10px 'Fira Sans';flex:none}
+.nz .page{flex:1;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.nz .crumb{display:flex;align-items:center;gap:6px;padding:9px 14px;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line)}
+.nz .cover{height:74px;background:linear-gradient(120deg,#4C1D95,#7C3AED 45%,#1E40AF);position:relative;flex:none}
+.nz .cover::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:22px 22px}
+.nz .body{padding:0 30px 14px;overflow:hidden}
+.nz .ttl{display:flex;align-items:center;gap:10px;margin-top:-18px;position:relative;z-index:1}
+.nz .ttl .pic{width:40px;height:40px;border-radius:10px;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.nz h1{font-size:24px;font-weight:700;color:var(--fg2);margin:10px 0 2px}
+.nz .desc{color:var(--mut);font-size:12px;margin-bottom:10px}
+.nz .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.nz .k{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--card)}
+.nz .k .l{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.nz .k .n{font-size:17px;font-weight:600;color:var(--fg2)}
+.nz .k .d{font-size:10.5px}
+.nz .up{color:var(--ok)}.nz .dn{color:var(--bad)}
+.nz .bar{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
+.nz .vw{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;color:var(--mut);cursor:pointer}
+.nz .vw.on{background:var(--hover);color:var(--fg2);font-weight:600}
+.nz .tools{margin-left:auto;display:flex;gap:2px;color:var(--mut);align-items:center}
+.nz .tools span{padding:5px;border-radius:5px;display:grid;place-items:center}
+.nz .new{background:var(--pri);color:#fff;border-radius:6px;padding:5px 11px;font-weight:600;display:flex;gap:4px;align-items:center;margin-left:6px}
+.nz .row{display:grid;grid-template-columns:18px 1fr 92px 112px 62px;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:4px}
+.nz .row:hover,.nz .row.sel{background:var(--hover)}
+.nz .row .t{color:var(--fg2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz .chk{width:14px;height:14px;border:1.5px solid var(--mut2);border-radius:4px}
+.nz .tag{font-size:10.5px;padding:2px 7px;border-radius:5px;font-weight:600;white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+.nz .src{font-size:11px;color:var(--mut);display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.nz .grp{font-size:11px;color:var(--mut);font-weight:600;margin:8px 4px 2px;display:flex;gap:6px;align-items:center}
+.nz .peek{width:300px;border-left:1px solid var(--line);background:var(--bg);padding:12px 16px;display:flex;flex-direction:column;gap:9px;flex:none;overflow:hidden}
+.nz .peek .ph{display:flex;justify-content:space-between;color:var(--mut)}
+.nz .peek h3{font-size:18px;color:var(--fg2);font-weight:700;line-height:1.25}
+.nz .prop{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;font-size:12px}
+.nz .prop .pl{color:var(--mut);display:flex;gap:6px;align-items:center}
+.nz .quote{border-left:3px solid #22C55E;background:var(--card);border-radius:0 7px 7px 0;padding:7px 9px;font-size:12px}
+.nz .quote .who{font-size:10.5px;color:var(--mut);margin-bottom:3px}
+.nz .hr{border-top:1px solid var(--line)}
+.nz .btn{display:inline-flex;align-items:center;gap:6px;border-radius:7px;padding:6px 10px;font-weight:600;font-size:11.5px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:32px}
+.nz .btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.nz .cmt{display:flex;gap:7px;align-items:center;color:var(--mut)}
+.nz .av{width:22px;height:22px;border-radius:50%;background:#475569;color:#fff;display:grid;place-items:center;font:700 9.5px 'Fira Sans';flex:none}
+/* retornos */
+.nz .ret{display:grid;grid-template-columns:22px 1fr 86px 92px;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.nz .ret .t{color:var(--fg2);font-weight:500}
+.nz .ret .s{font-size:11px;color:var(--mut)}
+.nz .kind{font-size:10px;font-weight:600;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.nz .k-prom{background:var(--pri-bg);color:var(--pri)}
+.nz .k-sem{background:var(--acc-bg);color:var(--acc)}
+/* phone */
+.nz .phones{display:flex;gap:14px;flex-wrap:wrap}
+.nz .phone{width:240px;height:500px;background:var(--bg);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;flex:none}
+.nz .phone .cover{height:58px}
+.nz .phone .body{padding:0 12px}
+.nz .phone .ttl .pic{width:32px;height:32px;font-size:15px}
+.nz .phone h1{font-size:19px;margin-top:8px}
+.nz .pcard{border-bottom:1px solid var(--line);padding:8px 2px;display:flex;gap:9px}
+.nz .pcard .b{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nz .nav{margin-top:auto;display:flex;justify-content:space-around;padding:8px 4px 12px;border-top:1px solid var(--line);background:var(--side);font-size:9.5px;color:var(--mut)}
+.nz .nav span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:44px}
+.nz .nav .on{color:var(--pri);font-weight:600}
+.nz .sheet{margin-top:auto;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.nz .grab{width:36px;height:4px;border-radius:3px;background:var(--mut2);align-self:center}
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="n-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+ <symbol id="n-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></symbol>
+ <symbol id="n-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></symbol>
+ <symbol id="n-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></symbol>
+ <symbol id="n-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></symbol>
+ <symbol id="n-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+ <symbol id="n-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+ <symbol id="n-board" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="11" rx="1.5"/></symbol>
+ <symbol id="n-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+ <symbol id="n-filter" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"/></symbol>
+ <symbol id="n-sort" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></symbol>
+ <symbol id="n-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="n-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/></symbol>
+ <symbol id="n-trello" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7v8M12 7v4M17 7v6"/></symbol>
+ <symbol id="n-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+ <symbol id="n-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+ <symbol id="n-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+ <symbol id="n-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+ <symbol id="n-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+ <symbol id="n-flag" viewBox="0 0 24 24"><path d="M4 21V4M4 4h13l-2 4 2 4H4"/></symbol>
+ <symbol id="n-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="n-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+</svg>
+
+<div class="nz" id="nz">
+<button class="btn" onclick="document.getElementById('nz').classList.toggle('light')"><svg class="i"><use href="#n-moon"/></svg> Alternar escuro / claro</button>
+
+<!-- ================= DESKTOP: página do projeto + painel ================= -->
+<div class="sec">1 · Página do projeto (Injection) com a tarefa aberta no painel lateral</div>
+<div class="app">
+ <div class="side">
+  <div class="search"><svg class="i"><use href="#n-search"/></svg>Buscar ou perguntar<kbd>Ctrl+K</kbd></div>
+  <div class="it"><svg class="i"><use href="#n-home"/></svg>Hoje</div>
+  <div class="it"><svg class="i"><use href="#n-inbox"/></svg>Caixa de entrada<span class="badge" style="background:var(--acc-bg);color:var(--acc)">4</span></div>
+  <div class="it"><svg class="i"><use href="#n-reply"/></svg>Retornos pendentes<span class="badge" style="background:var(--bad-bg);color:var(--bad)">5</span></div>
+  <div class="it"><svg class="i"><use href="#n-chart"/></svg>Campanhas</div>
+  <div class="it"><svg class="i"><use href="#n-doc"/></svg>Relatórios</div>
+  <div class="lab">Projetos</div>
+  <div class="it"><span class="pic" style="background:#EA580C">IQ</span>IQuattro</div>
+  <div class="it"><span class="pic" style="background:#16A34A">D</span>Dominit</div>
+  <div class="it on"><span class="pic" style="background:#7C3AED">IN</span>Injection</div>
+  <div class="it sub">Cliente A</div>
+  <div class="it sub">Cliente B</div>
+  <div class="it sub">+ cliente</div>
+  <div class="it"><span class="pic" style="background:#0891B2">LE</span>Legion Elite</div>
+  <div class="lab">Recentes</div>
+  <div class="it" style="color:var(--mut)"><svg class="i"><use href="#n-doc"/></svg>Relatório · Legion · S49</div>
+  <div class="it" style="color:var(--mut)"><svg class="i"><use href="#n-mic"/></svg>Reunião Cliente A · 02/12</div>
+ </div>
+
+ <div class="page">
+  <div class="crumb"><span class="pic" style="background:#7C3AED;width:16px;height:16px;font-size:8px">IN</span>Injection <span>/</span> Tarefas</div>
+  <div class="cover"></div>
+  <div class="body">
+   <div class="ttl"><span class="pic" style="background:#7C3AED">IN</span></div>
+   <h1>Injection</h1>
+   <div class="desc">Sociedade com Marcos Brito · 2 clientes ativos · última sincronização 08:02</div>
+   <div class="kp">
+    <div class="k"><div class="l">Abertas</div><div class="n num">4</div><div class="d dn num">1 atrasada</div></div>
+    <div class="k"><div class="l">Retornos</div><div class="n num" style="color:var(--acc)">2</div><div class="d">Marcos aguardando</div></div>
+    <div class="k"><div class="l">Invest. 7d</div><div class="n num">R$ 3,6k</div><div class="d up num">▲ 4%</div></div>
+    <div class="k"><div class="l">CPL</div><div class="n num">R$ 35,10</div><div class="d up num">▼ 8%</div></div>
+   </div>
+   <div class="bar">
+    <span class="vw on"><svg class="i"><use href="#n-list"/></svg>Lista</span>
+    <span class="vw"><svg class="i"><use href="#n-board"/></svg>Quadro</span>
+    <span class="vw"><svg class="i"><use href="#n-cal"/></svg>Calendário</span>
+    <span class="vw"><svg class="i"><use href="#n-chart"/></svg>Campanhas</span>
+    <div class="tools"><span><svg class="i"><use href="#n-filter"/></svg></span><span><svg class="i"><use href="#n-sort"/></svg></span><span><svg class="i"><use href="#n-search"/></svg></span><span class="new"><svg class="i"><use href="#n-plus"/></svg>Nova</span></div>
+   </div>
+   <div class="grp">Cliente A · 3</div>
+   <div class="row sel"><span class="chk"></span><span class="t">Subir campanha Black Friday</span><span class="tag" style="background:var(--acc-bg);color:var(--acc)">Em andamento</span><span class="src"><svg class="i"><use href="#n-mic"/></svg>Reunião 02/12</span><span class="num" style="font-size:11px">sex 05</span></div>
+   <div class="row"><span class="chk"></span><span class="t">Recarregar saldo Meta</span><span class="tag" style="background:var(--bad-bg);color:var(--bad)">Atrasada</span><span class="src"><svg class="i"><use href="#n-msg"/></svg>Marcos</span><span class="num" style="font-size:11px">ontem</span></div>
+   <div class="row"><span class="chk"></span><span class="t">Novos criativos de dezembro</span><span class="tag" style="background:var(--hover);color:var(--mut)">A fazer</span><span class="src"><svg class="i"><use href="#n-msg"/></svg>Marcos</span><span class="num" style="font-size:11px">seg 08</span></div>
+   <div class="grp">Cliente B · 1</div>
+   <div class="row"><span class="chk"></span><span class="t">Revisar palavras negativas</span><span class="tag" style="background:var(--hover);color:var(--mut)">A fazer</span><span class="src"><svg class="i"><use href="#n-trello"/></svg>manual</span><span class="num" style="font-size:11px">ter 09</span></div>
+  </div>
+ </div>
+
+ <div class="peek">
+  <div class="ph"><span style="display:flex;gap:8px"><svg class="i"><use href="#n-expand"/></svg></span><svg class="i"><use href="#n-x"/></svg></div>
+  <h3>Subir campanha Black Friday</h3>
+  <div class="prop"><span class="pl"><svg class="i"><use href="#n-flag"/></svg>Status</span><span><span class="tag" style="background:var(--acc-bg);color:var(--acc)">Em andamento</span></span></div>
+  <div class="prop"><span class="pl"><svg class="i"><use href="#n-list"/></svg>Projeto</span><span><span class="tag" style="background:rgba(124,58,237,.18);color:#C4B5FD">Injection › Cliente A</span></span></div>
+  <div class="prop"><span class="pl"><svg class="i"><use href="#n-user"/></svg>Pediu</span><span>Marcos Brito</span></div>
+  <div class="prop"><span class="pl"><svg class="i"><use href="#n-clock"/></svg>Prazo</span><span class="num">sex 05/12</span></div>
+  <div class="prop"><span class="pl"><svg class="i"><use href="#n-mic"/></svg>Origem</span><span>Reunião presencial 02/12</span></div>
+  <div class="hr"></div>
+  <div class="quote"><div class="who">Trecho da transcrição · 02/12 · 14:32</div>"…então a Black sobe na sexta, com o vídeo novo e o público de quem comprou ano passado."</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+   <span class="btn p"><svg class="i"><use href="#n-spark"/></svg>Subir no Meta (pausado)</span>
+   <span class="btn"><svg class="i"><use href="#n-spark"/></svg>Perguntar ao Claude</span>
+  </div>
+  <div class="hr"></div>
+  <div style="font-size:11px;color:var(--mut);font-weight:600">Comentários</div>
+  <div class="cmt"><span class="av">AP</span>Adicionar um comentário…</div>
+ </div>
+</div>
+
+<!-- ================= RETORNOS PENDENTES ================= -->
+<div class="sec">2 · Retornos pendentes (o que você ficou de trazer e o que está sem resposta)</div>
+<div class="app" style="height:auto">
+ <div class="page">
+  <div class="body" style="padding:14px 22px">
+   <h1 style="margin-top:0;display:flex;gap:9px;align-items:center"><svg class="i" style="width:22px;height:22px"><use href="#n-reply"/></svg>Retornos pendentes</h1>
+   <div class="desc">Lido do WhatsApp das conversas permitidas · atualizado 08:02</div>
+   <div class="kp" style="grid-template-columns:repeat(3,1fr)">
+    <div class="k"><div class="l">Você prometeu</div><div class="n num">3</div><div class="d dn">1 vencido</div></div>
+    <div class="k"><div class="l">Sem resposta sua</div><div class="n num" style="color:var(--acc)">2</div><div class="d">há mais de 4 h</div></div>
+    <div class="k"><div class="l">Mais antigo</div><div class="n num">2 dias</div><div class="d">Eduardo · Dominit</div></div>
+   </div>
+   <div class="bar"><span class="vw on">Todos</span><span class="vw">Prometidos</span><span class="vw">Sem resposta</span><div class="tools"><span class="vw">Por pessoa ▾</span></div></div>
+   <div class="ret"><span class="pic" style="background:#16A34A">D</span><div><div class="t">"Te mando o levantamento das telas amanhã"</div><div class="s">Você → Eduardo · Dominit · ter 02/12 18:40</div></div><span class="kind k-prom">Prometido</span><span class="num dn" style="font-size:11px">venceu ontem</span></div>
+   <div class="ret"><span class="pic" style="background:#0891B2">LE</span><div><div class="t">"Conseguiu ver o orçamento de dezembro?"</div><div class="s">Rice → você · Legion Elite · hoje 07:15</div></div><span class="kind k-sem">Sem resposta</span><span class="num" style="font-size:11px;color:var(--acc)">há 5 h</span></div>
+   <div class="ret"><span class="pic" style="background:#7C3AED">IN</span><div><div class="t">"Vou ver o saldo do Cliente A e te falo"</div><div class="s">Você → Marcos · Injection · qua 03/12 10:05</div></div><span class="kind k-prom">Prometido</span><span class="num" style="font-size:11px">hoje</span></div>
+   <div class="ret"><span class="pic" style="background:#7C3AED">IN</span><div><div class="t">"Manda a prévia dos criativos quando puder"</div><div class="s">Marcos → você · Injection · ontem 16:20</div></div><span class="kind k-sem">Sem resposta</span><span class="num" style="font-size:11px;color:var(--acc)">há 20 h</span></div>
+   <div class="ret"><span class="pic" style="background:#EA580C">IQ</span><div><div class="t">"Semana que vem trago a análise do Google"</div><div class="s">Você → Flávio · IQuattro · seg 01/12</div></div><span class="kind k-prom">Prometido</span><span class="num" style="font-size:11px">seg 08</span></div>
+   <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="btn">Marcar como resolvido</span><span class="btn">Virar tarefa</span><span class="btn p"><svg class="i"><use href="#n-spark"/></svg>Claude, rascunha a resposta</span></div>
+  </div>
+ </div>
+</div>
+
+<!-- ================= CELULAR ================= -->
+<div class="sec">3 · No celular: página do projeto, item aberto como folha de baixo e retornos</div>
+<div class="phones">
+ <div class="phone">
+  <div class="cover"></div>
+  <div class="body">
+   <div class="ttl"><span class="pic" style="background:#7C3AED">IN</span></div>
+   <h1>Injection</h1>
+   <div style="display:flex;gap:4px;margin:6px 0 4px"><span class="vw on" style="font-size:11px">Lista</span><span class="vw" style="font-size:11px">Quadro</span><span class="vw" style="font-size:11px">Campanhas</span></div>
+   <div class="pcard"><span class="chk" style="margin-top:2px"></span><div class="b"><span style="color:var(--fg2);font-weight:600">Subir campanha Black</span><span><span class="tag" style="background:var(--acc-bg);color:var(--acc)">Em andamento</span> <span class="src">sex</span></span></div></div>
+   <div class="pcard"><span class="chk" style="margin-top:2px"></span><div class="b"><span style="color:var(--fg2);font-weight:600">Recarregar saldo Meta</span><span><span class="tag" style="background:var(--bad-bg);color:var(--bad)">Atrasada</span> <span class="src">ontem</span></span></div></div>
+   <div class="pcard"><span class="chk" style="margin-top:2px"></span><div class="b"><span style="color:var(--fg2);font-weight:600">Novos criativos dez.</span><span><span class="tag" style="background:var(--hover);color:var(--mut)">A fazer</span> <span class="src">seg</span></span></div></div>
+  </div>
+  <div class="nav"><span><svg class="i"><use href="#n-home"/></svg>Hoje</span><span class="on"><svg class="i"><use href="#n-list"/></svg>Projetos</span><span><svg class="i"><use href="#n-reply"/></svg>Retornos</span><span><svg class="i"><use href="#n-chart"/></svg>Campanhas</span></div>
+ </div>
+ <div class="phone" style="background:#0d0d0d">
+  <div style="padding:14px 12px;opacity:.35"><h1 style="font-size:19px">Injection</h1><div class="pcard"><div class="b">Subir campanha Black</div></div></div>
+  <div class="sheet">
+   <div class="grab"></div>
+   <h3 style="font-size:16px;color:var(--fg2)">Subir campanha Black Friday</h3>
+   <div class="prop"><span class="pl">Status</span><span><span class="tag" style="background:var(--acc-bg);color:var(--acc)">Em andamento</span></span></div>
+   <div class="prop"><span class="pl">Cliente</span><span>Injection › A</span></div>
+   <div class="prop"><span class="pl">Prazo</span><span class="num">sex 05/12</span></div>
+   <div class="quote" style="font-size:11px"><div class="who">Reunião 02/12</div>"…a Black sobe na sexta, com o vídeo novo…"</div>
+   <span class="btn p" style="justify-content:center"><svg class="i"><use href="#n-spark"/></svg>Subir no Meta (pausado)</span>
+   <span class="btn" style="justify-content:center">Marcar como feita</span>
+  </div>
+ </div>
+ <div class="phone">
+  <div class="body" style="padding-top:14px">
+   <h1 style="margin-top:0;font-size:18px">Retornos</h1>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0">
+    <div class="k"><div class="l">Prometi</div><div class="n num">3</div></div><div class="k"><div class="l">Sem resposta</div><div class="n num" style="color:var(--acc)">2</div></div></div>
+   <div class="pcard"><span class="pic" style="background:#16A34A">D</span><div class="b"><span style="color:var(--fg2);font-weight:600">Levantamento das telas</span><span class="src"><span class="kind k-prom">Prometido</span> <span class="dn">venceu</span></span></div></div>
+   <div class="pcard"><span class="pic" style="background:#0891B2">LE</span><div class="b"><span style="color:var(--fg2);font-weight:600">Orçamento de dezembro?</span><span class="src"><span class="kind k-sem">Sem resposta</span> há 5 h</span></div></div>
+   <div class="pcard"><span class="pic" style="background:#7C3AED">IN</span><div class="b"><span style="color:var(--fg2);font-weight:600">Saldo do Cliente A</span><span class="src"><span class="kind k-prom">Prometido</span> hoje</span></div></div>
+  </div>
+  <div class="nav"><span><svg class="i"><use href="#n-home"/></svg>Hoje</span><span><svg class="i"><use href="#n-list"/></svg>Projetos</span><span class="on"><svg class="i"><use href="#n-reply"/></svg>Retornos</span><span><svg class="i"><use href="#n-chart"/></svg>Campanhas</span></div>
+ </div>
+</div>
+</div>
