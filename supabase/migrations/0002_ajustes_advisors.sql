@@ -1,6 +1,7 @@
 -- Ajustes pedidos pelos advisors do Supabase após a 0001.
+-- Versão sem DROP: altera as policies no lugar e só acrescenta índices.
 
--- 1. eh_dono() sai do schema exposto pela API (public) para um schema privado.
+-- 1. eh_dono() passa a viver num schema privado, fora da API (public).
 create schema if not exists privado;
 revoke all on schema privado from public, anon;
 grant usage on schema privado to authenticated, service_role;
@@ -28,33 +29,26 @@ begin
     'caixa_entrada', 'relatorios', 'relatorio_anexos', 'contas_anuncio',
     'metricas_campanha', 'sincronizacoes'
   ] loop
-    execute format('drop policy dono on public.%I', t);
     execute format(
-      'create policy dono on public.%I for all to authenticated using ((select privado.eh_dono())) with check ((select privado.eh_dono()))',
+      'alter policy dono on public.%I using ((select privado.eh_dono())) with check ((select privado.eh_dono()))',
       t
     );
   end loop;
 end $$;
 
-drop policy relatorios_dono on storage.objects;
-create policy relatorios_dono on storage.objects for all to authenticated
+alter policy relatorios_dono on storage.objects
   using (bucket_id = 'relatorios' and (select privado.eh_dono()))
   with check (bucket_id = 'relatorios' and (select privado.eh_dono()));
 
-drop function public.eh_dono();
+-- A antiga public.eh_dono() fica sem uso e sem permissão de execução pela API.
+revoke execute on function public.eh_dono() from public, anon, authenticated;
 
 -- 2. Índices cobrindo as FKs compostas (cliente_id, projeto_id).
-drop index if exists public.tarefas_cliente_id_idx;
-drop index if exists public.retornos_cliente_id_idx;
-drop index if exists public.caixa_entrada_cliente_id_idx;
-drop index if exists public.relatorios_cliente_id_idx;
-drop index if exists public.contas_anuncio_cliente_id_idx;
-
-create index on public.tarefas (cliente_id, projeto_id);
-create index on public.retornos (cliente_id, projeto_id);
-create index on public.caixa_entrada (cliente_id, projeto_id);
-create index on public.relatorios (cliente_id, projeto_id);
-create index on public.contas_anuncio (cliente_id, projeto_id);
-create index on public.metricas_campanha (cliente_id, projeto_id);
-create index on public.pessoas (cliente_id, projeto_id);
-create index on public.config_central (dono_id);
+create index if not exists tarefas_cliente_projeto_idx on public.tarefas (cliente_id, projeto_id);
+create index if not exists retornos_cliente_projeto_idx on public.retornos (cliente_id, projeto_id);
+create index if not exists caixa_cliente_projeto_idx on public.caixa_entrada (cliente_id, projeto_id);
+create index if not exists relatorios_cliente_projeto_idx on public.relatorios (cliente_id, projeto_id);
+create index if not exists contas_cliente_projeto_idx on public.contas_anuncio (cliente_id, projeto_id);
+create index if not exists metricas_cliente_projeto_idx on public.metricas_campanha (cliente_id, projeto_id);
+create index if not exists pessoas_cliente_projeto_idx on public.pessoas (cliente_id, projeto_id);
+create index if not exists config_dono_idx on public.config_central (dono_id);
