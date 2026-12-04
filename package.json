@@ -1,0 +1,18 @@
+{
+  "name": "central-projetos",
+  "private": true,
+  "type": "module",
+  "description": "Central de Projetos do Arthur: contexto, núcleo de regras e script de acesso à base.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "vitest run",
+    "central": "tsx scripts/central.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

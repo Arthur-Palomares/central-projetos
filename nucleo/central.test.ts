@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { criarCentral } from './central.ts'
+import { criarRestMemoria } from './rest-memoria.ts'
+
+const P = { iq: 'p-iq', dom: 'p-dom', inj: 'p-inj', leg: 'p-leg' }
+const C = { a: 'c-a', b: 'c-b' }
+
+function base() {
+  return criarRestMemoria({
+    projetos: [
+      { id: P.iq, slug: 'iquattro', nome: 'IQuattro', sigla: 'IQ', ordem: 1, ativo: true },
+      { id: P.dom, slug: 'dominit', nome: 'Dominit', sigla: 'D', ordem: 2, ativo: true },
+      { id: P.inj, slug: 'injection', nome: 'Injection', sigla: 'IN', ordem: 3, ativo: true },
+      { id: P.leg, slug: 'legion', nome: 'Legion Elite', sigla: 'LE', ordem: 4, ativo: true },
+    ],
+    clientes: [
+      { id: C.a, slug: 'injection-a', nome: 'Cliente A', projeto_id: P.inj, ativo: true },
+      { id: C.b, slug: 'injection-b', nome: 'Cliente B', projeto_id: P.inj, ativo: true },
+    ],
+    pessoas: [{ id: 'pe-rice', nome: 'Rice Davidson', projeto_id: P.leg }],
+    tarefas: [
+      { id: 't1', titulo: 'Atrasada da Legion', projeto_id: P.leg, cliente_id: null, status: 'a_fazer', prazo: '2026-12-03', pediu_id: 'pe-rice' },
+      { id: 't2', titulo: 'Hoje do Cliente A', projeto_id: P.inj, cliente_id: C.a, status: 'em_andamento', prazo: '2026-12-04', pediu_id: null },
+      { id: 't3', titulo: 'Concluída', projeto_id: P.leg, cliente_id: null, status: 'concluida', prazo: '2026-12-01', pediu_id: null },
+      { id: 't4', titulo: 'Sem prazo IQ', projeto_id: P.iq, cliente_id: null, status: 'aguardando', prazo: null, pediu_id: null },
+    ],
+    v_carga_projeto: [
+      { id: P.iq, slug: 'iquattro', nome: 'IQuattro', ordem: 1, abertas: 1, atrasadas: 0, vencem_hoje: 0, aguardando: 1, retornos_abertos: 0, na_caixa: 0 },
+      { id: P.dom, slug: 'dominit', nome: 'Dominit', ordem: 2, abertas: 0, atrasadas: 0, vencem_hoje: 0, aguardando: 0, retornos_abertos: 0, na_caixa: 0 },
+      { id: P.inj, slug: 'injection', nome: 'Injection', ordem: 3, abertas: 1, atrasadas: 0, vencem_hoje: 1, aguardando: 0, retornos_abertos: 0, na_caixa: 0 },
+      { id: P.leg, slug: 'legion', nome: 'Legion Elite', ordem: 4, abertas: 1, atrasadas: 1, vencem_hoje: 0, aguardando: 0, retornos_abertos: 1, na_caixa: 0 },
+    ],
+    retornos: [
+      { id: 'r1', tipo: 'prometido', assunto: 'Mandar orçamento', projeto_id: P.leg, cliente_id: null, pessoa_id: 'pe-rice', prazo: '2026-12-05', status: 'aberto', criado_em: '2026-12-02T12:00:00Z' },
+    ],
+    caixa_entrada: [],
+    metricas_campanha: [],
+  })
+}
+
+const agora = () => new Date('2026-12-04T15:00:00Z') // qui 04/12, 12:00 em SP
+
+describe('central', () => {
+  let db: ReturnType<typeof base>
+  let central: ReturnType<typeof criarCentral>
+  beforeEach(() => {
+    db = base()
+    central = criarCentral(db.rest, agora)
+  })
+
+  describe('resumo', () => {
+    it('mostra abertas por projeto, inclusive os vazios', async () => {
+      const txt = await central.resumo()
+      expect(txt).toContain('IQuattro: 1 aberta')
+      expect(txt).toContain('Dominit: 0 abertas')
+      expect(txt).toContain('Legion Elite: 1 aberta (1 atrasada)')
+      expect(txt).toContain('Total: 3 abertas')
+    })
+    it('lista atrasadas e as de hoje', async () => {
+      const txt = await central.resumo()
+      expect(txt).toMatch(/Atrasadas \(1\)[\s\S]*Atrasada da Legion · Legion Elite · ontem/)
+      expect(txt).toMatch(/Vencem hoje \(1\)[\s\S]*Hoje do Cliente A · Injection › Cliente A/)
+    })
+  })
+
+  describe('listarTarefas', () => {
+    it('por padrão só abertas', async () => {
+      const txt = await central.listarTarefas({})
+      expect(txt).not.toContain('Concluída')
+      expect(txt).toContain('Sem prazo IQ')
+    })
+    it('filtra por projeto sem vazar outro projeto', async () => {
+      const txt = await central.listarTarefas({ projeto: 'legion' })
+      expect(txt).toContain('Atrasada da Legion')
+      expect(txt).not.toContain('Cliente A')
+      expect(txt).not.toContain('Sem prazo IQ')
+      expect(db.chamadas.find((c) => c.metodo === 'GET' && c.tabela === 'tarefas')!.params).toMatchObject({ projeto_id: `eq.${P.leg}` })
+    })
+    it('mostra quem pediu e o id', async () => {
+      const txt = await central.listarTarefas({ projeto: 'legion' })
+      expect(txt).toContain('pediu: Rice Davidson')
+      expect(txt).toContain('(id: t1)')
+    })
+    it('todas inclui concluídas', async () => {
+      const txt = await central.listarTarefas({ projeto: 'legion', todas: true })
+      expect(txt).toContain('Concluída')
+    })
+  })
+
+  describe('criarTarefa', () => {
+    it('grava com origem claude e acha cliente pelo nome', async () => {
+      const txt = await central.criarTarefa({ titulo: '  Revisar LP ', projeto: 'injection', cliente: 'cliente a', prazo: '2026-12-05' })
+      expect(txt).toContain('Tarefa criada: Revisar LP · Injection › Cliente A · amanhã')
+      const nova = db.tabelas.tarefas.at(-1)!
+      expect(nova).toMatchObject({ titulo: 'Revisar LP', projeto_id: P.inj, cliente_id: C.a, origem: 'claude', status: 'a_fazer', prazo: '2026-12-05' })
+    })
+    it('recusa cliente de outro projeto', async () => {
+      await expect(central.criarTarefa({ titulo: 'X', projeto: 'legion', cliente: 'cliente a' }))
+        .rejects.toThrow('O cliente Cliente A é da Injection, não da Legion Elite')
+      expect(db.tabelas.tarefas).toHaveLength(4)
+    })
+    it('recusa título vazio e prazo em formato errado', async () => {
+      await expect(central.criarTarefa({ titulo: '   ', projeto: 'legion' })).rejects.toThrow(/Título/)
+      await expect(central.criarTarefa({ titulo: 'X', projeto: 'legion', prazo: '05/12/2026' })).rejects.toThrow(/AAAA-MM-DD/)
+    })
+    it('projeto inexistente sugere o certo', async () => {
+      await expect(central.criarTarefa({ titulo: 'X', projeto: 'injecao' })).rejects.toThrow(/Injection/)
+    })
+    it('usa pessoa existente ou cria no projeto', async () => {
+      await central.criarTarefa({ titulo: 'A', projeto: 'legion', pediu: 'rice davidson' })
+      expect(db.tabelas.tarefas.at(-1)!.pediu_id).toBe('pe-rice')
+      await central.criarTarefa({ titulo: 'B', projeto: 'dominit', pediu: 'Eduardo' })
+      const pessoa = db.tabelas.pessoas.at(-1)!
+      expect(pessoa).toMatchObject({ nome: 'Eduardo', projeto_id: P.dom })
+      expect(db.tabelas.tarefas.at(-1)!.pediu_id).toBe(pessoa.id)
+    })
+    it('aceita apelidos de status do protótipo', async () => {
+      await central.criarTarefa({ titulo: 'C', projeto: 'legion', status: 'fazendo' })
+      expect(db.tabelas.tarefas.at(-1)!.status).toBe('em_andamento')
+    })
+  })
+
+  describe('atualizarTarefa', () => {
+    it('conclui', async () => {
+      const txt = await central.atualizarTarefa('t1', { status: 'feito' })
+      expect(txt).toContain('concluída')
+      expect(db.tabelas.tarefas.find((t) => t.id === 't1')!.status).toBe('concluida')
+    })
+    it('tira o prazo', async () => {
+      await central.atualizarTarefa('t1', { semPrazo: true })
+      expect(db.tabelas.tarefas.find((t) => t.id === 't1')!.prazo).toBeNull()
+    })
+    it('recusa cliente de outro projeto', async () => {
+      await expect(central.atualizarTarefa('t1', { cliente: 'cliente b' })).rejects.toThrow(/não da Legion Elite/)
+    })
+    it('id inexistente', async () => {
+      await expect(central.atualizarTarefa('nao-existe', { status: 'concluida' })).rejects.toThrow(/não encontrada/)
+    })
+    it('sem mudança nenhuma', async () => {
+      await expect(central.atualizarTarefa('t1', {})).rejects.toThrow(/Nada para mudar/)
+    })
+  })
+
+  describe('retornos', () => {
+    it('lista os abertos', async () => {
+      const txt = await central.listarRetornos({})
+      expect(txt).toContain('Mandar orçamento')
+      expect(txt).toContain('Você → Rice Davidson')
+    })
+    it('cria e resolve', async () => {
+      const txt = await central.criarRetorno({ tipo: 'sem_resposta', assunto: 'Eduardo perguntou do servidor', projeto: 'dominit', pessoa: 'Eduardo' })
+      expect(txt).toContain('Retorno registrado')
+      const r = db.tabelas.retornos.at(-1)!
+      expect(r).toMatchObject({ tipo: 'sem_resposta', projeto_id: P.dom, status: 'aberto' })
+      await central.resolverRetorno(String(r.id))
+      expect(db.tabelas.retornos.at(-1)!.status).toBe('resolvido')
+    })
+    it('recusa tipo inválido', async () => {
+      await expect(central.criarRetorno({ tipo: 'x', assunto: 'a', projeto: 'legion' })).rejects.toThrow(/prometido/)
+    })
+  })
+
+  describe('verProjeto', () => {
+    it('mostra clientes e tarefas agrupadas', async () => {
+      const txt = await central.verProjeto('injection')
+      expect(txt).toContain('Injection')
+      expect(txt).toContain('Clientes: Cliente A (injection-a), Cliente B (injection-b)')
+      expect(txt).toMatch(/Cliente A[\s\S]*Hoje do Cliente A/)
+      expect(txt).not.toContain('Atrasada da Legion')
+    })
+  })
+
+  describe('verMetricas', () => {
+    it('avisa quando ainda não há métricas', async () => {
+      const txt = await central.verMetricas({ cliente: 'cliente a' })
+      expect(txt).toContain('Sem métricas')
+    })
+    it('soma a semana e compara com a anterior', async () => {
+      db.tabelas.metricas_campanha.push(
+        { cliente_id: C.a, projeto_id: P.inj, data: '2026-12-01', investimento: 100, resultados: 4 },
+        { cliente_id: C.a, projeto_id: P.inj, data: '2026-12-03', investimento: 100, resultados: 6 },
+        { cliente_id: C.a, projeto_id: P.inj, data: '2026-11-25', investimento: 100, resultados: 2 },
+      )
+      const txt = await central.verMetricas({ cliente: 'cliente a' })
+      expect(txt).toContain('R$ 200,00')
+      expect(txt).toContain('10 resultados')
+      expect(txt).toContain('R$ 20,00 por resultado')
+      expect(txt).toContain('R$ 50,00 por resultado')
+    })
+  })
+})
