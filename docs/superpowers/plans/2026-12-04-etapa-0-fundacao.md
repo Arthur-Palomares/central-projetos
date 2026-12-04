@@ -1,6 +1,6 @@
 # Central: Etapa 0 (Fundação e conexão). Plano de implementação
 
-*04/12/2026 · status: aguardando ok do Arthur*
+*04/12/2026 · status: aprovado pelo Arthur em 04/12; em execução*
 
 **Objetivo:** provar, antes de qualquer tela, que a base existe e que o Claude **lê e grava nela a partir de uma conversa nova na nuvem, aberta pelo celular, neste repositório**.
 
@@ -21,7 +21,7 @@
 | D3 | **Chave secreta como segredo de rede** do ambiente de nuvem, injetada no cabeçalho `apikey` só nas chamadas ao Supabase. | O Claude nunca vê a chave, e ela não fica nem em variável nem no repositório. |
 | D4 | **Migração dos dados do protótipo só na etapa 1.** A etapa 0 testa com tarefas de teste, que são apagadas no fim. | Evita duas cópias divergindo. |
 | D5 | **Chaves novas do Supabase** (`sb_publishable_…` / `sb_secret_…`). A variável passa a se chamar `SUPABASE_SECRET_KEY` (antes `SUPABASE_SERVICE_ROLE_KEY`). | As chaves antigas (`anon`/`service_role`) deixam de funcionar no fim de 2026. A chave nova vai **só** no cabeçalho `apikey`; mandá-la também em `Authorization: Bearer` dá erro. |
-| D6 | **Usuário único sem `owner_id` em cada linha.** A tabela `config_central` guarda o `dono_id` (o login do Arthur, criado na etapa 1), e a função `eh_dono()` libera o acesso na RLS. | É mais simples que `owner_id` por linha e fecha tudo por padrão: enquanto não houver dono, ninguém com login lê nada. O script e o Conector usam a chave secreta, que passa por cima da RLS. |
+| D6 | **Usuário único sem `owner_id` em cada linha.** A tabela `config_central` guarda o `dono_id` (o login do Arthur, criado na etapa 1), e a função `privado.eh_dono()` (fora do schema exposto pela API, ajuste da migração `0002`) libera o acesso na RLS. | É mais simples que `owner_id` por linha e fecha tudo por padrão: enquanto não houver dono, ninguém com login lê nada. O script e o Conector usam a chave secreta, que passa por cima da RLS. |
 | D7 | **Ambiente de nuvem próprio, `central-projetos`** (pessoal), em vez de mexer no "Default". | O Default vale para todos os seus repositórios; a chave e a rede do Supabase só interessam a este. Ao abrir uma conversa nova, você escolhe esse ambiente. |
 | D8 | **Projetos e clientes têm `uuid` + `slug` legível** (`iquattro`, `injection-a`…). Tarefa **sem cliente** = "Geral" do projeto. | O `slug` é o mesmo id que os documentos e o protótipo já usam. "Geral" é como o protótipo trata projetos sem clientes cadastrados. |
 

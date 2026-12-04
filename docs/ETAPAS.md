@@ -14,21 +14,25 @@ Leia antes: [ESPECIFICACAO.md](ESPECIFICACAO.md), que diz **o quê** e **por qu�
 
 ---
 
-## Etapa 0: Fundação e conexão ⬜
+## Etapa 0: Fundação e conexão 🟨
+
+Plano: [2026-12-04-etapa-0-fundacao.md](superpowers/plans/2026-12-04-etapa-0-fundacao.md).
 
 **Objetivo:** provar, antes de qualquer tela, que a base existe e que **o Claude consegue ler e gravar nela a partir de uma conversa na nuvem neste repositório**. É o requisito número 1 do Arthur.
 
 - Projeto Supabase **novo** chamado `central` (região `sa-east-1`), na conta do Arthur. Mostrar o custo ao Arthur antes de criar; deve ser US$ 0.
 - Esquema inicial com RLS: `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `caixa_entrada`, `relatorios`, `relatorio_anexos`, `metricas_campanha`, `contas_anuncio`, `sincronizacoes`. Isso já cobre o que o protótipo usa e o que vem depois.
 - Seed com os 4 projetos, cores e clientes conhecidos.
-- **Script `scripts/central`** (Node/TS, roda com `npx tsx`) para listar e criar tarefas e ver projeto/métricas pela API do Supabase, usando `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` do ambiente. É o plano B de acesso.
+- **Script `scripts/central`** (Node/TS, roda com `npx tsx`) para listar e criar tarefas e ver projeto/métricas pela API do Supabase, usando `SUPABASE_URL` e a chave secreta (`SUPABASE_SECRET_KEY` no PC; segredo de rede na nuvem). É o plano B de acesso.
 - Documentar no `CLAUDE.md` como a conversa acessa os dados.
 - **Configurar com o Arthur o ambiente de nuvem do Claude Code:**
   - variáveis de ambiente com as chaves;
-  - acesso de rede liberado para `*.supabase.co` e, depois, para o domínio do Conector na Vercel.
+  - acesso de rede liberado para o host exato do projeto (`etzhycurdmspcjerqmoq.supabase.co`; o ambiente não aceita `*`) e, depois, para o domínio do Conector na Vercel.
 - **Teste de aceite:** numa conversa **nova, na nuvem, aberta pelo celular**, neste repositório, o Claude responde "quantas tarefas abertas tenho por projeto?" lendo a base, e cria uma tarefa que aparece no painel do Supabase.
 
 ## Etapa 1: Núcleo conectado (app + Conector) ⬜
+
+Plano (revisado na etapa 0): [2026-12-04-etapa-1-nucleo.md](superpowers/plans/2026-12-04-etapa-1-nucleo.md).
 
 **Objetivo:** o Arthur troca o protótipo pelo app e conversa com o Claude sobre os mesmos dados, no chat ou no repositório.
 
@@ -79,9 +83,9 @@ Leia antes: [ESPECIFICACAO.md](ESPECIFICACAO.md), que diz **o quê** e **por qu�
 
 ---
 
-## Ajustes ao plano da etapa 1 (revisar antes de executar)
+## Ajustes ao plano da etapa 1 (✅ aplicados em 04/12/2026)
 
-O plano em `superpowers/plans/2026-12-04-etapa-1-nucleo.md` foi escrito antes destas decisões. Ao revisá-lo:
+O plano em `superpowers/plans/2026-12-04-etapa-1-nucleo.md` foi revisado na etapa 0 com estes pontos:
 
 1. **Repositório:** o código vai para **este repositório** (`Arthur-Palomares/central-projetos`), na pasta `app/`, e não para um repositório separado `central`. Clone local fora do OneDrive (ex.: `C:\dev\central-projetos`), porque `node_modules` trava a sincronização.
 2. **Ordem:** a parte de banco e acesso do Claude (tasks 2 e 7) vem **primeiro**, na etapa 0.

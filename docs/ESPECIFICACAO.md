@@ -86,8 +86,8 @@ Hoje ele caça demanda no Trello, no WhatsApp pessoal e em reuniões, monta rela
 ## 6. Funcionalidades
 
 ### 6.1 Organizar demandas
-- **Tarefas:** título, descrição, projeto → cliente, status (`sugerida`, `a_fazer`, `em_andamento`, `concluida`), prazo, origem (`manual`, `trello`, `whatsapp`, `audio`, `claude`), link para a origem, quem pediu.
-- **Sugestões:** demandas detectadas automaticamente entram como `sugerida`; o Arthur aceita ou descarta. Nunca viram tarefa sozinhas.
+- **Tarefas:** título, descrição, projeto → cliente (sem cliente = "Geral" do projeto), status (`a_fazer`, `em_andamento` "Fazendo", `aguardando`, `concluida` "Feito"), prazo, origem (`manual`, `trello`, `whatsapp`, `reuniao`, `audio`, `claude`), link para a origem, quem pediu. *(Status do fluxo validado no protótipo; decisão de 04/12/2026.)*
+- **Sugestões:** demandas detectadas automaticamente entram na **caixa de entrada** (tabela `caixa_entrada`), como no protótipo; o Arthur aceita (vira tarefa ou retorno) ou descarta. Nunca viram tarefa sozinhas.
 - **Retornos pendentes:** "o que eu fiquei de trazer" (prometido) e "quem está sem resposta minha" (sem resposta), com prazo; somem quando resolvidos.
 - **Caixa de entrada:** captura rápida de texto ou ditado, a classificar depois (vira tarefa, retorno ou é descartada).
 - **Visões:** Hoje (todos os projetos), página do projeto (lista agrupada por cliente; quadro e calendário depois), filtros por projeto.
@@ -141,6 +141,8 @@ Depois: subir criativo pausado, ler mensagens guardadas do WhatsApp, transcrever
 | Decisão | Por quê |
 |---|---|
 | Supabase como base única | Grátis, Postgres de verdade, RLS, armazenamento de arquivos, acessível pelo app, pelo Conector e por scripts |
+| Chaves novas do Supabase (`sb_secret_…`), variável `SUPABASE_SECRET_KEY` | As chaves antigas (`service_role`) deixam de funcionar no fim de 2026. Na nuvem, a chave fica como **segredo de rede** do ambiente `central-projetos` e o Claude nunca a vê |
+| Usuário único via `config_central.dono_id` + `privado.eh_dono()` na RLS | Mais simples que `owner_id` em cada linha; fecha tudo por padrão até o login do Arthur ser registrado |
 | Conector MCP próprio como porta do Claude | Uma regra de negócio só, servindo chat, Claude Code e rotinas |
 | `.mcp.json` no repositório + URL com token em variável de ambiente | A conversa na nuvem, neste repositório, ganha os mesmos dados que o chat |
 | O app **não** tem chat com LLM embutido na v1 | O Claude do plano do Arthur já faz isso pelo Conector, sem custo de API. O app oferece botões "Perguntar ao Claude" que abrem o Claude com a pergunta pronta. LLM grátis embutido (ex.: freellmapi) fica como opção futura |

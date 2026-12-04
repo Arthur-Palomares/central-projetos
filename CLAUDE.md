@@ -35,14 +35,28 @@ Os nomes certos são **IQuattro** e **Dominit**. A estrutura é sempre **Projeto
 
 ## Onde ficam os dados (tarefas, números, relatórios)
 
-**A base da Central é o Supabase** (a partir da etapa 0). O app e o Claude leem e gravam a mesma base.
+**A base da Central é o Supabase**, projeto `central` (ref `etzhycurdmspcjerqmoq`, região São Paulo). O app e o Claude leem e gravam a mesma base.
 
 Como acessar desta conversa, em ordem de preferência:
-1. **Ferramentas do Conector da Central** (servidor MCP, configurado em `.mcp.json` com a variável `CENTRAL_MCP_URL`): `resumo_do_dia`, `listar_tarefas`, `criar_tarefa` etc.
-2. **Script `scripts/central`** (`npx tsx scripts/central <comando>`), que usa `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` do ambiente.
-3. Se nenhum dos dois funcionar, **diga ao Arthur que está sem acesso aos dados** e qual variável ou permissão de rede falta. Nunca invente números nem tarefas.
+1. **Ferramentas do Conector da Central** (servidor MCP, configurado em `.mcp.json` com a variável `CENTRAL_MCP_URL`): `resumo_do_dia`, `listar_tarefas`, `criar_tarefa` etc. *(chega na etapa 1)*
+2. **Script `scripts/central`**: `npx tsx scripts/central <comando>`. Comandos principais:
+   - `resumo`: abertas, atrasadas e de hoje **por projeto**. Use para "quantas tarefas abertas tenho por projeto?" e "o que tenho hoje?".
+   - `tarefas --projeto legion` · `projeto injection` · `retornos` · `caixa` · `metricas --cliente "Cliente A"`
+   - `criar-tarefa --titulo "..." --projeto legion [--cliente ...] [--prazo AAAA-MM-DD] [--pediu "Rice Davidson"]`
+   - `atualizar-tarefa <id> --status feito` · `criar-retorno ...` · `resolver-retorno <id>`
+   - `npx tsx scripts/central --ajuda` lista tudo. Datas em AAAA-MM-DD, fuso de São Paulo.
 
-**Enquanto o app não existir** (antes da etapa 1), as tarefas do dia a dia estão no **protótipo** (artifact privado): https://claude.ai/artifact/KKerZnqaLB93BCV9b9Xyww (slug `945f3663-2873-417a-a66e-ae05363593c2`, coleções `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `sugestoes`, `relatorios`). Se esta conversa tiver as ferramentas de artifact (`db_query`, `db_write`), use-as. Se não tiver, sugira o Assistente dentro do protótipo.
+   Na nuvem, ele precisa da conversa no **ambiente `central-projetos`**: lá estão a variável `SUPABASE_URL`, a rede liberada para `etzhycurdmspcjerqmoq.supabase.co` e a chave secreta como **segredo de rede** (o proxy injeta no cabeçalho `apikey`; a chave nunca aparece na conversa). No PC, ele usa `SUPABASE_URL` e `SUPABASE_SECRET_KEY` (veja `.env.example`).
+3. Se o script falhar, **diga ao Arthur exatamente o que falta**, pela mensagem de erro:
+   - "SUPABASE_URL não definida" → a conversa não está no ambiente `central-projetos`; abrir uma nova nele.
+   - "Sem acesso de rede" ou "bloqueou" → o host do Supabase não está liberado na rede do ambiente.
+   - "recusou a chave (401)" → o segredo de rede está faltando ou errado; se acabou de ser salvo, esperar um minuto.
+
+   **Nunca invente números nem tarefas.**
+
+A base garante as regras sozinha: cliente de um projeto não entra em tarefa, retorno ou relatório de outro (o banco recusa), e o script mostra a mensagem certa. Status de tarefa: `a_fazer`, `em_andamento` (Fazendo), `aguardando`, `concluida` (Feito). Sugestões e capturas ficam na `caixa_entrada` até o Arthur aceitar.
+
+**Até a etapa 1, o dia a dia do Arthur continua no protótipo** (artifact privado): https://claude.ai/artifact/KKerZnqaLB93BCV9b9Xyww (slug `945f3663-2873-417a-a66e-ae05363593c2`, coleções `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `sugestoes`, `relatorios`). Os dados migram para o Supabase uma vez só, na etapa 1. Enquanto isso, se ele perguntar das tarefas **reais** do dia, use as ferramentas de artifact (`db_query`, `db_write`) se esta conversa as tiver; se não tiver, sugira o Assistente dentro do protótipo. Deixe claro de qual base a resposta veio.
 
 ## Onde fica o contexto
 
