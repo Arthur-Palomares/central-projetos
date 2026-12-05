@@ -45,3 +45,24 @@ describe('utilitários de data', () => {
     expect(fmtCurta('2026-12-04')).toBe('sex 04/12')
   })
 })
+
+describe('atalhos e formatos', () => {
+  it('próxima sexta pula para a semana seguinte quando hoje é sexta', async () => {
+    const { proximaSexta } = await import('./datas.ts')
+    expect(proximaSexta('2026-12-02')).toBe('2026-12-04') // qua → sex
+    expect(proximaSexta('2026-12-04')).toBe('2026-12-11') // sex → sex seguinte
+    expect(proximaSexta('2026-12-05')).toBe('2026-12-11') // sáb → sex
+  })
+  it('atalhos de prazo', async () => {
+    const { atalhosPrazo } = await import('./datas.ts')
+    expect(atalhosPrazo('2026-12-04').map((a) => `${a.rotulo}=${a.data}`)).toEqual([
+      'Hoje=2026-12-04', 'Amanhã=2026-12-05', 'Sexta=2026-12-11', '+1 semana=2026-12-11',
+    ])
+  })
+  it('data longa, dias entre e hora em SP', async () => {
+    const { fmtLonga, diasEntre, horaSP } = await import('./datas.ts')
+    expect(fmtLonga('2026-12-05')).toBe('sábado, 5 de dezembro')
+    expect(diasEntre('2026-12-01', '2026-12-05')).toBe(4)
+    expect(horaSP(new Date('2026-12-05T02:30:00Z'))).toBe(23) // 23:30 de 04/12 em SP
+  })
+})

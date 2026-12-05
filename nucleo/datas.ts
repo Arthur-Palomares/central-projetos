@@ -52,3 +52,43 @@ export function rotuloPrazo(prazo: string | null | undefined, hoje: string): { t
   if (prazo === somarDias(hoje, -1)) return { texto: 'ontem', tom: 'atrasada' }
   return { texto: fmtCurta(prazo), tom: prazo < hoje ? 'atrasada' : 'normal' }
 }
+
+/** "05/12" */
+export function fmtDM(d: string): string {
+  return `${d.slice(8, 10)}/${d.slice(5, 7)}`
+}
+
+/** Dias de `de` até `ate` (positivo se `ate` vem depois). */
+export function diasEntre(de: string, ate: string): number {
+  return Math.round((paraUTC(ate).getTime() - paraUTC(de).getTime()) / 864e5)
+}
+
+const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** "sábado, 5 de dezembro" */
+export function fmtLonga(d: string): string {
+  const x = paraUTC(d)
+  return `${DIAS_LONGOS[x.getUTCDay()]}, ${x.getUTCDate()} de ${MESES[x.getUTCMonth()]}`
+}
+
+/** Próxima sexta-feira depois de hoje (se hoje é sexta, a da semana que vem). */
+export function proximaSexta(hoje: string): string {
+  const dow = paraUTC(hoje).getUTCDay()
+  return somarDias(hoje, ((5 - dow + 7) % 7) || 7)
+}
+
+/** Atalhos de prazo do formulário de tarefa: Hoje · Amanhã · Sexta · +1 semana. */
+export function atalhosPrazo(hoje: string): { rotulo: string; data: string }[] {
+  return [
+    { rotulo: 'Hoje', data: hoje },
+    { rotulo: 'Amanhã', data: somarDias(hoje, 1) },
+    { rotulo: 'Sexta', data: proximaSexta(hoje) },
+    { rotulo: '+1 semana', data: somarDias(hoje, 7) },
+  ]
+}
+
+/** Hora (0–23) em São Paulo, para "Bom dia / Boa tarde / Boa noite". */
+export function horaSP(agora: Date = new Date()): number {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', hourCycle: 'h23' }).format(agora))
+}
