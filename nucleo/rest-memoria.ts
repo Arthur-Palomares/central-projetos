@@ -45,7 +45,9 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
   const rest: Rest = {
     async get(tabela, params = {}) {
       chamadas.push({ metodo: 'GET', tabela, params })
-      return filtrar(t(tabela), params).map((l) => ({ ...l })) as never
+      const linhas = filtrar(t(tabela), params)
+      const lim = params.limit ? Number(params.limit) : undefined
+      return linhas.slice(Number(params.offset ?? 0), lim ? Number(params.offset ?? 0) + lim : undefined).map((l) => ({ ...l })) as never
     },
     async post(tabela, corpo) {
       chamadas.push({ metodo: 'POST', tabela, corpo })
