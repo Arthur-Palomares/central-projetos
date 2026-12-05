@@ -1,6 +1,6 @@
 // Banco em memória que imita o pedaço do PostgREST usado pelo núcleo.
 // Para testes e para o modo demonstração do app: entende filtros eq., neq., lt., lte.,
-// gt., gte., in.(...) e is.null, e a função classificar_item_caixa (espelho da 0003).
+// gt., gte., in.(...), ilike.*x* e is.null, e a função classificar_item_caixa (espelho da 0003).
 import { randomUUID } from 'node:crypto'
 import type { Rest } from './supabase-rest.ts'
 
@@ -20,6 +20,10 @@ function casa(linha: Linha, coluna: string, expr: string): boolean {
     case 'gte': return v != null && String(v) >= alvo
     case 'is': return alvo === 'null' ? v == null : v != null
     case 'in': return alvo.replace(/^\(|\)$/g, '').split(',').includes(String(v))
+    case 'ilike': {
+      const re = new RegExp(`^${alvo.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'is')
+      return v != null && re.test(String(v))
+    }
     default: throw new Error(`filtro não suportado no teste: ${expr}`)
   }
 }

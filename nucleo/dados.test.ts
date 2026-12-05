@@ -73,6 +73,18 @@ describe('dados', () => {
     })
   })
 
+  describe('busca', () => {
+    it('acha tarefas, abertas primeiro, sem diferenciar maiúsculas', async () => {
+      const r = await d.buscar('legion')
+      expect(r.tarefas.map((t) => t.id)).toEqual(['t1'])
+      const r2 = await d.buscar('ORÇAMENTO')
+      expect(r2.itens.map((i) => i.id)).toEqual(['cx1'])
+    })
+    it('termo curto não busca', async () => {
+      expect((await d.buscar('a')).tarefas).toEqual([])
+    })
+  })
+
   describe('tarefas pelo app', () => {
     it('cria com ids (o app manda ids) e origem manual', async () => {
       const t = await d.criarTarefa({ titulo: 'Revisar orçamento', projeto: P.inj, cliente: C.a, prazo: '2026-12-11', pediu: 'Marcos Brito' })

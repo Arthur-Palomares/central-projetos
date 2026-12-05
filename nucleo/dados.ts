@@ -230,6 +230,22 @@ export function criarDados(rest: Rest, agora: () => Date = () => new Date()) {
       }
     },
 
+    // ------------------------------------------------------------- busca
+    /** Busca por texto em tarefas (inclusive concluídas), retornos e caixa de entrada. */
+    async buscar(q: string) {
+      const termo = q.trim().replace(/[*,()]/g, ' ').replace(/\s+/g, ' ').trim()
+      const cad = await cadastro()
+      if (termo.length < 2) return { cadastro: cad, termo, tarefas: [] as Tarefa[], retornos: [] as Retorno[], itens: [] as ItemCaixa[] }
+      const like = `ilike.*${termo}*`
+      const [tarefas, retornos, itens] = await Promise.all([
+        rest.get<Tarefa>('tarefas', { select: '*', titulo: like, order: 'atualizado_em.desc', limit: '50' }),
+        rest.get<Retorno>('retornos', { select: '*', assunto: like, order: 'criado_em.desc', limit: '20' }),
+        rest.get<ItemCaixa>('caixa_entrada', { select: '*', texto: like, status: 'eq.nova', limit: '20' }),
+      ])
+      tarefas.sort((a, b) => Number(a.status === 'concluida') - Number(b.status === 'concluida'))
+      return { cadastro: cad, termo, tarefas, retornos, itens }
+    },
+
     // ------------------------------------------------------------- tarefas
     tarefa: umaTarefa,
 
