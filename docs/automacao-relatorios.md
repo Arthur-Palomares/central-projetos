@@ -1,46 +1,48 @@
 # Automação de relatórios → Central de Projetos
 
-Como a automação do Claude grava os relatórios semanais (HTML e PDF) na aba **Relatórios** do protótipo.
+Como a automação do Claude grava os relatórios semanais na aba **Relatórios** do app.
+Tudo passa pelo **Conector da Central** (servidor MCP `central`). Nada é enviado ao cliente: o relatório fica em **rascunho** até o Arthur revisar e marcar como enviado no app.
 
-- **Artifact:** Central de Projetos (privado). Slug `945f3663-2873-417a-a66e-ae05363593c2`.
-- **Coleção:** `relatorios`, um documento por cliente e por semana.
-- **Id do documento:** `rel_<projetoId>_<clienteId ou "geral">_<segunda-feira AAAA-MM-DD>`.
-  - Exemplo: `rel_injection_injection-a_2026-11-30`.
-  - Projetos: `iquattro`, `dominit`, `injection`, `legion`.
-  - Clientes: `injection-a`, `injection-b` e os que forem criados pelo app.
+## Ferramentas
+
+- `ver_relatorio`:
+  - sem argumentos: lista as últimas 4 semanas;
+  - com `projeto` (+ `cliente`, + `semana`): mostra um relatório com o texto e os anexos.
+- `salvar_relatorio`: cria ou atualiza o relatório da semana. Ele é **um por projeto + cliente + semana**: a semana é a segunda-feira, e qualquer dia dela serve.
+  - Campos omitidos não mudam.
+  - Relatório já marcado como enviado é recusado: o Arthur volta para rascunho no app antes.
 
 ## Passos da automação
 
-1. **Gerar os arquivos.** Crie o relatório em HTML (ex.: um artifact do Claude) e o PDF (arquivo local).
-2. **Subir o PDF.** Use a ferramenta `upload_asset` do artifact acima com o arquivo `.pdf`. Ela devolve um `opaque_id`.
-3. **Ler o documento.** Use `db_get` em `relatorios/<id>`. Se ele já existir, guarde a `version`.
-4. **Gravar.** Use `db_write` com `op: "merge"`:
-   - Documento novo: sem `ifVersion`.
-   - Documento existente: com `ifVersion` igual à `version` lida no passo 3.
-   - Como o `merge` substitui o array `anexos` inteiro, mande nele os anexos que já existiam mais os novos.
+1. **Gerar o conteúdo.** Números da semana, o que foi feito e o plano da próxima.
+2. **Publicar o HTML** (opcional), por exemplo como um artifact do Claude, e pegar o link `https://`.
+3. **Gravar** com `salvar_relatorio`:
 
 ```json
 {
-  "projetoId": "injection",
-  "clienteId": "injection-a",
+  "projeto": "injection",
+  "cliente": "Cliente A",
   "semana": "2026-11-30",
-  "investimento": "R$ 1.250",
-  "resultados": "48 leads",
-  "custo": "R$ 26,04",
+  "investimento": "R$ 1.250,00",
+  "resultados": 48,
+  "tipo_resultado": "leads",
   "feito": "Pausei 3 anúncios com CPL alto\nSubi 2 criativos novos",
   "proxima": "Testar público de lookalike\nAjustar orçamento da campanha X",
-  "resumo": "Texto curto que o Assistente usa para resumir",
-  "status": "rascunho",
+  "atencao": "O saldo da conta acaba dia 10.",
+  "resumo": "Nota interna curta (não vai para o cliente)",
   "anexos": [
-    {"tipo": "pdf", "nome": "Relatório 30/11 – Cliente A.pdf", "assetId": "<opaque_id do upload_asset>", "origem": "automacao", "criadoEm": "2026-12-04T12:00:00Z"},
-    {"tipo": "html", "nome": "Relatório 30/11 – Cliente A (web)", "url": "https://claude.ai/artifact/…", "origem": "automacao", "criadoEm": "2026-12-04T12:00:00Z"}
+    { "tipo": "html", "nome": "Relatório 30/11 – Cliente A (web)", "url": "https://claude.ai/artifact/…" }
   ]
 }
 ```
 
+4. **Conferir** com `ver_relatorio` (mesmo projeto, cliente e semana) e avisar o Arthur que o rascunho está pronto.
+
 ## Regras dos campos
 
-- **Anexo PDF:** abre pelo `assetId`.
-- **Anexo HTML:** precisa de uma `url` que comece com `https://`. A página não carrega HTML enviado como arquivo, só por link.
-- **`feito` e `proxima`:** um item por linha. São esses textos que o "Copiar texto", usado para mandar no WhatsApp, junta.
-- **`status`:** a automação grava `"rascunho"`. Quem marca como "enviado" é você, no app.
+- **Números:** aceitam `1250.5`, `"1.250,50"` ou `"R$ 1.250,50"`. Se `custo_por_resultado` faltar, é calculado (investimento ÷ resultados). Se `variacao_pct` faltar, é comparada com o custo da semana anterior.
+- **`feito` e `proxima`:** um item por linha. O "Copiar texto" do app junta item a item no formato do WhatsApp.
+- **Primeiro relatório da semana:** criado pelo app, ele já vem com o "o que fizemos" igual ao "próxima semana" da semana anterior.
+- **Anexos pela automação:** só por link `https://`. O tipo `html` exige link; o `pdf` também, quando vem da automação.
+- **PDF como arquivo:** o Arthur anexa no app (vai para o armazenamento privado do Supabase e abre por link temporário). O envio automático de PDF entra na etapa 3.
+- **Cliente:** o cliente precisa ser do projeto informado; o servidor recusa cliente de outro projeto.

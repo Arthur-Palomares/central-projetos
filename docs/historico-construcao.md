@@ -2,6 +2,33 @@
 
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
+- 2026-12-05: **Etapa 1 (código pronto, falta publicar).** Branch `etapa-1-nucleo`.
+  - **App Next.js 16 em `app/`:**
+    - telas Hoje, Projeto, Retornos, Caixa (com ditado), Relatórios (anexos PDF/HTML) e Busca;
+    - tema escuro padrão;
+    - login por código no e-mail;
+    - modo demonstração (`CENTRAL_DEMO=1`) para ver as telas sem login.
+  - **`nucleo/dados.ts`:** uma camada de dados só, usada pelo app e pelo Conector (mesmas regras e mensagens).
+  - **Migrações no Supabase:**
+    - `0003`: `classificar_item_caixa`, que vira tarefa/retorno ou descarta numa transação;
+    - `0004`: o bucket `relatorios` aceita só PDF de até 20 MB.
+  - **Conector MCP** em `/api/mcp/<token>`, com 14 ferramentas:
+    - as 12 do plano;
+    - `ver_metricas`, que está na especificação;
+    - `mandar_para_caixa`, para sugestões que só viram tarefa quando o Arthur aceita.
+  - **Token do Conector:** comparado em tempo constante; 404 se estiver errado.
+  - **Publicação:**
+    - `vercel.json` na região `gru1`;
+    - agendamento diário `/api/cron/manter`, para o Supabase grátis não pausar;
+    - manifesto e ícones para instalar no celular;
+    - `.mcp.json` com `${CENTRAL_MCP_URL}`.
+  - **Projeto `central` na Vercel:**
+    - variáveis públicas e `CRON_SECRET` cadastradas;
+    - proteção só nas prévias;
+    - o GitHub ainda precisa ser conectado pelo Arthur.
+  - **Protótipo × base:** 4 projetos, 2 clientes e 5 pessoas iguais; zero tarefas, retornos, sugestões e relatórios. Nada a migrar.
+  - **Testes:** 90 no núcleo, 23 no app e fluxos no navegador (criar, concluir, triar a caixa, retornos, relatórios).
+
 - 2026-12-04: **Etapa 0 (em andamento).**
   - Projeto Open CRM pausado para liberar a vaga grátis do Supabase.
   - Projeto `central` criado em `sa-east-1` (ref `etzhycurdmspcjerqmoq`, US$ 0).

@@ -30,25 +30,31 @@ Plano: [2026-12-04-etapa-0-fundacao.md](superpowers/plans/2026-12-04-etapa-0-fun
   - acesso de rede liberado para o host exato do projeto (`etzhycurdmspcjerqmoq.supabase.co`; o ambiente não aceita `*`) e, depois, para o domínio do Conector na Vercel.
 - **Teste de aceite:** numa conversa **nova, na nuvem, aberta pelo celular**, neste repositório, o Claude responde "quantas tarefas abertas tenho por projeto?" lendo a base, e cria uma tarefa que aparece no painel do Supabase.
 
-## Etapa 1: Núcleo conectado (app + Conector) ⬜
+## Etapa 1: Núcleo conectado (app + Conector) 🟨
 
 Plano (revisado na etapa 0): [2026-12-04-etapa-1-nucleo.md](superpowers/plans/2026-12-04-etapa-1-nucleo.md).
 
 **Objetivo:** o Arthur troca o protótipo pelo app e conversa com o Claude sobre os mesmos dados, no chat ou no repositório.
 
 - App Next.js na **pasta `app/` deste repositório**, publicado na Vercel (projeto novo, plano grátis), instalável no celular.
-- Login por link mágico; só o Arthur.
+- Login por código de 6 dígitos no e-mail (ou link mágico); só o Arthur.
 - Telas, seguindo o protótipo e o mockup:
   - **Hoje:** KPIs, atrasadas, hoje, próximos 7 dias, sugestões, carga por projeto.
   - **Projeto:** lista por cliente, painel da tarefa, nova tarefa.
   - **Retornos pendentes.**
   - **Caixa de entrada**, com ditado no celular.
   - **Relatórios:** lista, edição, anexos PDF/HTML, "copiar texto", marcar enviado.
-- **Conector da Central** (MCP em `app/api/mcp/...`) com as ferramentas da seção 6.4 da especificação, exceto métricas.
+- **Conector da Central** (MCP em `app/api/mcp/<token>`) com as ferramentas da seção 6.4 da especificação, inclusive `ver_metricas`, mais `mandar_para_caixa`.
 - **`.mcp.json`** na raiz do repositório apontando para o Conector via variável de ambiente (`CENTRAL_MCP_URL`). Plano B: `scripts/central`.
 - Conector adicionado no app do Claude (claude.ai → Conectores).
 - Migrar os dados do protótipo (artifact) para o Supabase.
 - **Teste de aceite:** criar tarefa pelo Claude no celular (chat **e** repositório) e vê-la no app; concluir no app e o Claude deixar de listá-la.
+- **Situação em 05/12/2026:**
+  - Código pronto na branch `etapa-1-nucleo`: app, Conector com 14 ferramentas, agendamento diário e app instalável.
+  - Projeto `central` criado na Vercel.
+  - Protótipo comparado com a base: nada a migrar.
+  - Falta o Arthur: conectar o GitHub na Vercel, cadastrar as duas chaves secretas, configurar o login no Supabase e adicionar o conector.
+  - Depois disso, o teste de aceite.
 
 ## Etapa 2: Demandas entrando sozinhas (Trello) ⬜
 

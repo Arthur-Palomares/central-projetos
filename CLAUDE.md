@@ -38,7 +38,12 @@ Os nomes certos são **IQuattro** e **Dominit**. A estrutura é sempre **Projeto
 **A base da Central é o Supabase**, projeto `central` (ref `etzhycurdmspcjerqmoq`, região São Paulo). O app e o Claude leem e gravam a mesma base.
 
 Como acessar desta conversa, em ordem de preferência:
-1. **Ferramentas do Conector da Central** (servidor MCP, configurado em `.mcp.json` com a variável `CENTRAL_MCP_URL`): `resumo_do_dia`, `listar_tarefas`, `criar_tarefa` etc. *(chega na etapa 1)*
+1. **Ferramentas do Conector da Central**: servidor MCP `central`. No repositório ele vem do `.mcp.json`, que lê a variável `CENTRAL_MCP_URL`; no chat do Claude, é o conector "Central".
+   - Tarefas: `resumo_do_dia`, `listar_tarefas`, `criar_tarefa`, `atualizar_tarefa`.
+   - Retornos: `listar_retornos`, `criar_retorno`, `resolver_retorno`.
+   - Caixa: `listar_caixa`, `mandar_para_caixa`, `classificar_item_caixa`.
+   - Projeto, métricas e relatórios: `ver_projeto`, `ver_metricas`, `ver_relatorio`, `salvar_relatorio`.
+   - Se o servidor `central` não aparecer, a variável não está no ambiente: use o script (opção 2).
 2. **Script `scripts/central`**: `npx tsx scripts/central <comando>`. Comandos principais:
    - `resumo`: abertas, atrasadas e de hoje **por projeto**. Use para "quantas tarefas abertas tenho por projeto?" e "o que tenho hoje?".
    - `tarefas --projeto legion` · `projeto injection` · `retornos` · `caixa` · `metricas --cliente "Cliente A"`
@@ -56,7 +61,10 @@ Como acessar desta conversa, em ordem de preferência:
 
 A base garante as regras sozinha: cliente de um projeto não entra em tarefa, retorno ou relatório de outro (o banco recusa), e o script mostra a mensagem certa. Status de tarefa: `a_fazer`, `em_andamento` (Fazendo), `aguardando`, `concluida` (Feito). Sugestões e capturas ficam na `caixa_entrada` até o Arthur aceitar.
 
-**Até a etapa 1, o dia a dia do Arthur continua no protótipo** (artifact privado): https://claude.ai/artifact/KKerZnqaLB93BCV9b9Xyww (slug `945f3663-2873-417a-a66e-ae05363593c2`, coleções `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `sugestoes`, `relatorios`). Os dados migram para o Supabase uma vez só, na etapa 1. Enquanto isso, se ele perguntar das tarefas **reais** do dia, use as ferramentas de artifact (`db_query`, `db_write`) se esta conversa as tiver; se não tiver, sugira o Assistente dentro do protótipo. Deixe claro de qual base a resposta veio.
+**O Arthur trabalha no app da Central** (projeto `central` na Vercel, código em `app/`), que lê e grava a mesma base.
+- Demanda que você detectar sozinho (Trello, WhatsApp, reunião) vai para a caixa com `mandar_para_caixa`. Tarefa direta só quando ele pedir.
+- Relatório semanal: veja [docs/automacao-relatorios.md](docs/automacao-relatorios.md). Fica sempre em rascunho; quem envia é ele.
+- O protótipo (artifact `945f3663-…`) foi aposentado na etapa 1. Não leia nem grave nele; não havia dados a migrar.
 
 ## Onde fica o contexto
 
