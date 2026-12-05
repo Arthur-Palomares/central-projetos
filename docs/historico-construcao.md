@@ -6,7 +6,7 @@ O que foi construído e decidido em cada etapa, mais recente em cima.
   - **App Next.js 16 em `app/`:**
     - telas Hoje, Projeto, Retornos, Caixa (com ditado), Relatórios (anexos PDF/HTML) e Busca;
     - tema escuro padrão;
-    - login por código no e-mail;
+    - login por e-mail e senha (pedido do Arthur em 05/12; a senha é criada por ele no painel do Supabase, nunca no código), com código no e-mail como plano B;
     - modo demonstração (`CENTRAL_DEMO=1`) para ver as telas sem login.
   - **`nucleo/dados.ts`:** uma camada de dados só, usada pelo app e pelo Conector (mesmas regras e mensagens).
   - **Migrações no Supabase:**
