@@ -123,7 +123,7 @@ Depois: subir criativo pausado, ler mensagens guardadas do WhatsApp, transcrever
 - **Celular primeiro:** tudo funciona bem em 375 px; o app é instalável (PWA). Toque mínimo de 44 px. Sem rolagem horizontal.
 - **Rápido de abrir:** a tela Hoje carrega em até ~2 s no 4G.
 - **Português (pt-BR)**, fuso `America/Sao_Paulo`, datas `dd/MM`, moeda `R$`.
-- **Usuário único:** só o Arthur acessa. Login por link mágico no e-mail. RLS em todas as tabelas.
+- **Usuário único:** só o Arthur acessa. Login por e-mail e senha, com código no e-mail como plano B (decisão de 05/12/2026). RLS em todas as tabelas.
 - **Custo zero ou quase:** planos gratuitos (Supabase, Vercel, GitHub). Nada de VPS paga. O uso do Claude sai do plano dele, sem API paga na v1.
 - **Visual:** estilo dashboard denso, tema escuro padrão com alternância, fontes Fira Sans/Fira Code, ícones Lucide, nunca emoji. Referência: [mockups/telas-v3-notion.html](mockups/telas-v3-notion.html) e o protótipo em [../prototipo/index.html](../prototipo/index.html), que já tem os fluxos validados.
 

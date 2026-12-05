@@ -184,7 +184,7 @@
 ### Execução (05/12/2026)
 
 - **Tasks 1 a 8: feitas.** Desvios em relação ao plano:
-  - o login é por **código de 6 dígitos** no e-mail, que funciona dentro do app instalado; o link mágico continua valendo;
+  - o login é por **e-mail e senha** (pedido do Arthur em 05/12); o código de 6 dígitos no e-mail ficou como plano B ("Esqueci a senha");
   - os tipos ficaram em `nucleo/tipos.ts` no lugar do `types.ts` gerado;
   - o app usa `nucleo/dados.ts`, a mesma camada do Conector;
   - o Conector tem **14 ferramentas**: as 12 do plano, mais `ver_metricas` (está na especificação) e `mandar_para_caixa` (sugestão só vira tarefa quando o Arthur aceita);

@@ -37,7 +37,7 @@ Plano (revisado na etapa 0): [2026-12-04-etapa-1-nucleo.md](superpowers/plans/20
 **Objetivo:** o Arthur troca o protótipo pelo app e conversa com o Claude sobre os mesmos dados, no chat ou no repositório.
 
 - App Next.js na **pasta `app/` deste repositório**, publicado na Vercel (projeto novo, plano grátis), instalável no celular.
-- Login por código de 6 dígitos no e-mail (ou link mágico); só o Arthur.
+- Login por **e-mail e senha** (pedido do Arthur em 05/12); plano B por código no e-mail. Só o Arthur.
 - Telas, seguindo o protótipo e o mockup:
   - **Hoje:** KPIs, atrasadas, hoje, próximos 7 dias, sugestões, carga por projeto.
   - **Projeto:** lista por cliente, painel da tarefa, nova tarefa.

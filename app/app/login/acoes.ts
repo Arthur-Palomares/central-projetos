@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { supabaseServidor } from '@/lib/supabase/server'
 
 export type EstadoLogin = { etapa: 'email' | 'codigo'; email: string; erro?: string; aviso?: string }
+export type EstadoSenha = { email: string; erro?: string }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -20,7 +21,29 @@ function voltaSegura(v: FormDataEntryValue | null): string {
   return s.startsWith('/') && !s.startsWith('//') ? s : '/'
 }
 
-/** Passo 1: manda o e-mail com o código (e o link) de acesso. */
+/**
+ * Login normal: e-mail e senha. A senha é criada pelo Arthur no painel do Supabase
+ * (Authentication → Users) e fica no gerenciador de senhas do celular; nunca no código.
+ */
+export async function entrarComSenha(_: EstadoSenha, form: FormData): Promise<EstadoSenha> {
+  const email = String(form.get('email') ?? '').trim().toLowerCase()
+  const senha = String(form.get('senha') ?? '')
+  if (!EMAIL.test(email)) return { email, erro: 'Digite um e-mail válido.' }
+  if (!senha) return { email, erro: 'Digite a senha.' }
+  const supabase = await supabaseServidor()
+  const { error } = await supabase.auth.signInWithPassword({ email, password: senha })
+  if (error) {
+    const msg = /rate|too many|seconds/i.test(error.message)
+      ? 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'
+      : /invalid login|invalid credentials|email not confirmed/i.test(error.message)
+        ? 'E-mail ou senha errados.'
+        : `Não deu para entrar: ${error.message}`
+    return { email, erro: msg }
+  }
+  redirect(voltaSegura(form.get('volta')))
+}
+
+/** Plano B (esqueceu a senha): manda o e-mail com o código (e o link) de acesso. */
 export async function enviarCodigo(_: EstadoLogin, form: FormData): Promise<EstadoLogin> {
   const email = String(form.get('email') ?? '').trim().toLowerCase()
   if (!EMAIL.test(email)) return { etapa: 'email', email, erro: 'Digite um e-mail válido.' }
