@@ -21,11 +21,13 @@ describe('criarClienteRest', () => {
     expect(h.has('authorization')).toBe(false)
   })
 
-  it('sem chave usa um marcador (o proxy do ambiente troca pela real)', async () => {
+  it('sem chave local não manda apikey (o proxy do ambiente injeta a real)', async () => {
     const f = fetchFalso()
-    const rest = criarClienteRest({ url: 'https://abc.supabase.co', fetch: f })
+    const rest = criarClienteRest({ url: 'https://abc.supabase.co', chave: '  ', fetch: f })
     await rest.get('tarefas', {})
-    expect(new Headers(f.mock.calls[0][1]!.headers).get('apikey')).toMatch(/^sb_secret_/)
+    const h = new Headers(f.mock.calls[0][1]!.headers)
+    expect(h.has('apikey')).toBe(false)
+    expect(h.has('authorization')).toBe(false)
   })
 
   it('monta a URL com select, filtros e ordem', async () => {

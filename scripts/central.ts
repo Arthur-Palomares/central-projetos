@@ -3,6 +3,7 @@
 //   npx tsx scripts/central.ts <comando> [opções]      (ou: npm run central -- <comando>)
 // Variáveis: SUPABASE_URL e, fora da nuvem, SUPABASE_SECRET_KEY.
 
+import { spawnSync } from 'node:child_process'
 import { criarCentral } from '../nucleo/central.ts'
 import { criarClienteRest, type Rest } from '../nucleo/supabase-rest.ts'
 
@@ -128,5 +129,23 @@ async function main() {
   }
 }
 
+/**
+ * Na nuvem, o acesso de rede passa por um proxy (HTTPS_PROXY) que injeta a chave do
+ * Supabase. O fetch do Node só usa esse proxy com NODE_USE_ENV_PROXY=1, que precisa
+ * estar ligado desde o início do processo: então o script se relança com ele.
+ * No PC, sem proxy, nada muda.
+ */
+function relancarPeloProxy(): boolean {
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy
+  if (!proxy || process.env.NODE_USE_ENV_PROXY === '1') return false
+  const r = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+    stdio: 'inherit',
+    env: { ...process.env, NODE_USE_ENV_PROXY: '1', NODE_NO_WARNINGS: '1' },
+  })
+  if (r.error) throw r.error
+  process.exitCode = r.status ?? 1
+  return true
+}
+
 // Nos testes (vitest) só importamos as funções; fora deles, roda o comando.
-if (!process.env.VITEST) void main()
+if (!process.env.VITEST && !relancarPeloProxy()) void main()

@@ -13,5 +13,9 @@ O que foi construído e decidido em cada etapa, mais recente em cima.
     - chaves novas do Supabase, com a chave secreta como segredo de rede do ambiente `central-projetos`;
     - migração do protótipo só na etapa 1.
   - Plano da etapa 1 revisado.
+  - 2026-12-05: o ambiente `central-projetos` foi criado e o Claude leu e gravou na base pela nuvem: criou uma tarefa de teste, conferiu no Supabase, concluiu e apagou.
+    - Correção 1: sem chave local, o script não manda mais o cabeçalho `apikey`, porque o proxy não sobrescreve um que já exista.
+    - Correção 2: na nuvem, o script se relança com `NODE_USE_ENV_PROXY=1`, para o `fetch` do Node passar pelo proxy que injeta a chave.
+    - A migração `0002` foi refeita sem DROP. Avisos de segurança do Supabase: zero.
 
 - 2026-12-04: Protótipo validado como artifact, com tarefas, retornos, caixa de entrada, relatórios com anexos e Assistente via Claude. Repositório criado. Especificação e etapas escritas.

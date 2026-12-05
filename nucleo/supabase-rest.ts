@@ -3,7 +3,7 @@
 // A chave secreta nova (sb_secret_...) vai SÓ no cabeçalho `apikey`. Mandar em
 // `Authorization: Bearer` dá erro de JWT. Na nuvem, o proxy do ambiente
 // `central-projetos` injeta a chave real nesse cabeçalho; por isso, sem chave
-// local, mandamos um marcador.
+// local, NÃO mandamos o cabeçalho (o proxy não sobrescreve um `apikey` que já exista).
 
 export interface Rest {
   get<T = Record<string, unknown>>(tabela: string, params?: Record<string, string>): Promise<T[]>
@@ -11,8 +11,6 @@ export interface Rest {
   patch<T = Record<string, unknown>>(tabela: string, filtros: Record<string, string>, corpo: Record<string, unknown>): Promise<T[]>
   delete(tabela: string, filtros: Record<string, string>): Promise<number>
 }
-
-export const CHAVE_MARCADOR = 'sb_secret_injetada_pelo_proxy_do_ambiente'
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -25,16 +23,16 @@ export function criarClienteRest(opcoes: { url?: string; chave?: string; fetch?:
     )
   }
   const host = new URL(base).host
-  const chave = opcoes.chave?.trim() || CHAVE_MARCADOR
+  const chave = opcoes.chave?.trim()
   const f: Fetch = opcoes.fetch ?? ((u, i) => fetch(u, i))
 
   async function pedir(metodo: string, tabela: string, params: Record<string, string>, corpo?: unknown) {
     const url = `${base}/rest/v1/${tabela}${Object.keys(params).length ? `?${new URLSearchParams(params)}` : ''}`
     const headers: Record<string, string> = {
-      apikey: chave,
       Accept: 'application/json',
       'User-Agent': 'central-projetos-script',
     }
+    if (chave) headers.apikey = chave
     if (corpo !== undefined) headers['Content-Type'] = 'application/json'
     if (metodo !== 'GET') headers.Prefer = 'return=representation'
 
