@@ -167,6 +167,18 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
       ].join('\n')
     },
 
+    /** Sugestão ou captura do Claude: vai para a caixa e só vira tarefa quando o Arthur aceitar. */
+    async mandarParaCaixa(i: { texto?: string; projeto?: string; cliente?: string; pessoa?: string; origem?: string }): Promise<string> {
+      const x = await d.capturar({ ...i, origem: i.origem || 'claude' })
+      const cad = await d.cadastro()
+      const onde = x.projeto_id ? cad.alvo({ projeto_id: x.projeto_id, cliente_id: x.cliente_id }) : 'sem projeto'
+      const pessoa = cad.nomePessoa(x.pessoa_id)
+      return [
+        `Mandado para a caixa de entrada: ${x.texto.split('\n')[0].slice(0, 140)} · ${onde}${pessoa ? ` · ${pessoa}` : ''} (id: ${x.id})`,
+        'Ainda não é tarefa. O Arthur decide no app (virar tarefa, retorno ou descartar).',
+      ].join('\n')
+    },
+
     async classificarItemCaixa(
       id: string,
       destino: string,
