@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Mic, Square } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -15,20 +15,25 @@ type Reconhecimento = {
   onerror: ((e: { error: string }) => void) | null
 }
 
-function criar(): Reconhecimento | null {
+function construtor(): (new () => Reconhecimento) | undefined {
   const w = window as unknown as Record<string, (new () => Reconhecimento) | undefined>
-  const C = w.SpeechRecognition ?? w.webkitSpeechRecognition
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition
+}
+
+function criar(): Reconhecimento | null {
+  const C = construtor()
   return C ? new C() : null
 }
 
+const nada = () => () => {}
+
 /** Botão de ditado (Web Speech API, pt-BR). Vai mandando o texto reconhecido para onTexto. */
 export function Ditado({ onTexto, className }: { onTexto: (texto: string) => void; className?: string }) {
-  const [suporta, setSuporta] = useState(false)
+  const suporta = useSyncExternalStore(nada, () => !!construtor(), () => false)
   const [ouvindo, setOuvindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const rec = useRef<Reconhecimento | null>(null)
 
-  useEffect(() => setSuporta(!!criar()), [])
   useEffect(() => () => rec.current?.stop(), [])
 
   function alternar() {
