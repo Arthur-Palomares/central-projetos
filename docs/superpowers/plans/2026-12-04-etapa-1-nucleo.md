@@ -1,244 +1,204 @@
-# Central — Etapa 1 (Núcleo) Implementation Plan
+# Central: Etapa 1 (Núcleo conectado). Plano de implementação
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+*04/12/2026 · revisado na etapa 0 · status: aguardando ok do Arthur antes de executar*
 
-**Goal:** Primeira versão da Central. Um app (PC + celular) com projetos, clientes e tarefas no estilo Notion; tarefas da IQuattro puxadas do Trello; e um conector MCP para o Claude listar, criar e atualizar tarefas pelo celular.
+> Esta versão substitui o plano original (escrito antes da [ESPECIFICACAO.md](../../ESPECIFICACAO.md)). As mudanças estão listadas no fim, em "O que mudou em relação ao plano original".
 
-**Architecture:** Next.js (App Router) na Vercel lê e grava num projeto Supabase só do usuário. A lógica de domínio fica em funções puras testadas (`lib/`). Telas, rota de sincronização do Trello e servidor MCP são camadas finas por cima de um repositório de tarefas (`TarefasRepo`). A sincronização roda num cron diário da Vercel e num botão "Sincronizar agora".
+**Objetivo:** o Arthur troca o protótipo pelo app e conversa com o Claude sobre os mesmos dados, no chat do Claude ou numa conversa neste repositório.
 
-**Tech Stack:** Next.js 15 + TypeScript + Tailwind CSS 4 · Supabase (Postgres, Auth, `@supabase/ssr`, `@supabase/supabase-js`) · `zod` · `mcp-handler` + `@modelcontextprotocol/sdk` · Vitest + Testing Library · Lucide (ícones SVG) · Vercel (hospedagem + cron).
+**Pronto quando:**
+- Ele cria uma tarefa pelo Claude no celular, tanto no chat quanto numa conversa no repositório, e a vê no app.
+- Ele conclui a tarefa no app, e o Claude deixa de listá-la.
 
-**Spec:** `docs/2026-12-04-central-design.md` (desenho aprovado) e `design-system/` + modelo visual `telas-v3-notion.html` (copiado para `docs/mockups/` na Task 1).
+**Arquitetura:**
+- **App:** Next.js (App Router) em `app/`, publicado na Vercel.
+- **Base:** o Supabase `central` da etapa 0. O esquema não muda; podem entrar só migrações pequenas.
+- **Regras de negócio:** ficam no `nucleo/` da raiz (`criarCentral`). O Conector MCP, o script e as server actions do app chamam o mesmo núcleo, e assim o Claude e o app nunca divergem.
+- **No navegador:** o app lê com a chave publicável e o login do Arthur, sob RLS.
+- **No servidor:** o Conector usa a chave secreta.
 
-## Global Constraints
+**Stack:**
+- Next.js 15 + TypeScript + Tailwind 4;
+- `@supabase/ssr` + `@supabase/supabase-js`;
+- `zod`;
+- `mcp-handler` + `@modelcontextprotocol/sdk`;
+- Vitest + Testing Library;
+- Lucide;
+- Vercel (plano grátis).
 
-- **Não usar o n8n** conectado ao Claude (é de terceiros). Nada depende dele.
-- Tudo em contas do usuário: repositório GitHub **privado**, projeto Supabase **novo**, projeto Vercel **novo**. Plano grátis em todos.
-- **Fuso:** "hoje", "atrasada" e prazos calculados em `America/Sao_Paulo`.
-- **Usuário único:** toda tabela tem `owner_id uuid default auth.uid()` e RLS `owner_id = auth.uid()`. O servidor MCP e o cron usam a service role, sempre filtrando por `OWNER_USER_ID`.
-- **Trello é só leitura.** A Central nunca escreve no Trello.
-- **Projetos fixos:** IQuattro `#EA580C`, Dominit `#16A34A`, Injection `#7C3AED`, Legion Elite `#0891B2`. Estrutura Projeto → Cliente(s); todo projeto tem ao menos 1 cliente.
-- **Design system:** estilo "Data-Dense Dashboard"; fontes Fira Sans (texto) e Fira Code (números); principal `#1E40AF` (claro) / `#3B82F6` (escuro); destaque âmbar `#D97706` / `#F59E0B`; **escuro como padrão**, com alternância claro/escuro. Ícones SVG (Lucide), nunca emoji. Toque mínimo de 44 px. Tabelas viram cartões abaixo de 768 px. Sem rolagem horizontal em 375 px.
-- **Interface em português (pt-BR).** Datas `dd/MM`, dia da semana abreviado ("sex 05"), moeda `R$`.
-- **Cron:** o plano grátis da Vercel permite 1 execução por dia; o horário é `0 10 * * *` (07:00 em Brasília).
-- **Conector MCP na v1:** autenticação por **token secreto longo no caminho da URL** (`/api/mcp/<CENTRAL_MCP_TOKEN>/mcp`). *Decisão de Claude: simplificação temporária em relação ao OAuth do desenho, que fica para uma tarefa futura. O token nunca vai para o código nem para os logs.*
-- **Repositório fora do OneDrive:** `C:\dev\central`. *Decisão de Claude: `node_modules` dentro do OneDrive trava a sincronização.*
+## Restrições globais
 
-## Review Focus
+- **Não usar o n8n.** Contas do Arthur, planos grátis. Segredos só em variáveis de ambiente.
+- **Fuso `America/Sao_Paulo`** (`nucleo/datas.ts`). Interface em pt-BR, datas `dd/MM`, "sex 05", moeda `R$`.
+- **Usuário único:** a RLS usa `privado.eh_dono()`, que compara o login com `config_central.dono_id`. Não existe `owner_id` por linha nem a variável `OWNER_USER_ID`.
+- **Status:** `a_fazer`, `em_andamento` ("Fazendo"), `aguardando`, `concluida` ("Feito"). Não existe status `sugerida`: as sugestões vivem na `caixa_entrada`.
+- **Origens:** `manual`, `trello`, `whatsapp`, `reuniao`, `audio`, `claude`.
+- **Projetos fixos** (cor e sigla): IQuattro `#EA580C` IQ · Dominit `#16A34A` D · Injection `#7C3AED` IN · Legion Elite `#0891B2` LE.
+- **Design system:**
+  - estilo "Data-Dense Dashboard", **tema escuro padrão** com alternância;
+  - fontes Fira Sans (texto) e Fira Code (números);
+  - cor principal `#1E40AF`/`#3B82F6` e destaque âmbar `#D97706`/`#F59E0B`;
+  - ícones Lucide, **nunca emoji**;
+  - toque mínimo de 44 px; sem rolagem horizontal em 375 px; tabelas viram cartões abaixo de 768 px.
+  - Referências: [mockups/telas-v3-notion.html](../../mockups/telas-v3-notion.html) e o protótipo [prototipo/index.html](../../../prototipo/index.html), que tem os fluxos validados.
+- **Sem LLM embutido:** os botões "Perguntar ao Claude" abrem `https://claude.ai/new?q=<pergunta com contexto>`.
+- **Variáveis:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `CENTRAL_MCP_TOKEN`.
+- **Para rodar local no PC:** clone fora do OneDrive (`C:\dev\central-projetos`).
 
-1. **Virada do dia e fuso:** uma tarefa com prazo `2026-12-05` vista às 23:30 de 04/12 em Brasília deve aparecer como "amanhã", não "hoje". O teste fica em `prazo.test.ts` (Task 3).
-2. **Sincronizar duas vezes:** rodar o Trello duas vezes seguidas não pode duplicar tarefa (upsert por `origem='trello'` + `origem_ref=card.id`). Teste em `sync.test.ts` (Task 6).
-3. **Card sem data, sem membro ou arquivado:** sem data vira `prazo=null`; arquivado (`closed=true`) vira `status='concluida'`; card de outra pessoa (com `somente_meus=true`) é ignorado. Teste em `mapear.test.ts` (Task 6).
-4. **Cliente de outro projeto:** criar tarefa com um `cliente_id` que não pertence ao `projeto_id` deve falhar com mensagem clara, tanto no app quanto no MCP. Teste em `tarefas-schema.test.ts` (Task 3) e na constraint do banco (Task 2).
-5. **Token do MCP errado ou ausente:** a rota responde 404 (não 401, para não revelar que existe) e não executa nenhuma ferramenta. Teste em `mcp-route.test.ts` (Task 7).
+## Pontos de atenção na revisão
 
----
-
-### Task 1: Repositório, base do projeto e design tokens
-
-**Files:**
-- Create: `C:\dev\central\` (Next.js app), `.gitignore`, `.env.example`, `vitest.config.ts`, `app/globals.css`, `app/layout.tsx`, `lib/utils.ts`, `lib/utils.test.ts`
-- Move into repo: `docs/2026-12-04-central-design.md`, `docs/superpowers/plans/*`, `.claude/skills/ui-ux-pro-max/`, mockup → `docs/mockups/telas-v3-notion.html`
-
-**Interfaces:**
-- Produces: `cn(...classes: (string | false | null | undefined)[]): string` em `lib/utils.ts`. CSS variables em `globals.css`: `--bg --side --card --hover --fg --fg2 --mut --line --pri --pri-bg --acc --acc-bg --ok --ok-bg --bad --bad-bg`, com o escuro em `:root` e o claro em `[data-theme="light"]`, valores copiados de `docs/mockups/telas-v3-notion.html` (`.nz` / `.nz.light`). Classes utilitárias Tailwind `font-sans` = Fira Sans e `font-mono` = Fira Code (via `next/font/google`).
-
-- [ ] **Step 1:** `npx create-next-app@latest C:\dev\central --ts --tailwind --app --eslint --src-dir=false --import-alias "@/*"`, depois `npm i @supabase/supabase-js @supabase/ssr zod lucide-react date-fns date-fns-tz mcp-handler @modelcontextprotocol/sdk` e `npm i -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/jest-dom`.
-- [ ] **Step 2:** Copiar os arquivos listados em "Move into repo". `.gitignore` inclui `.env*` (exceto `.env.example`), `.superpowers/` e `design-system/*/preview.html`.
-- [ ] **Step 3: Teste que falha** `lib/utils.test.ts`:
-```ts
-it('cn junta e ignora falsy', () => {
-  expect(cn('a', false, null, 'b', undefined)).toBe('a b')
-})
-```
-Run: `npx vitest run lib/utils.test.ts` → FAIL ("cn is not defined").
-- [ ] **Step 4:** Implementar `cn` e escrever os tokens em `globals.css`. `layout.tsx` com `lang="pt-BR"`, fontes Fira e `data-theme` lido de cookie `tema` (padrão escuro).
-- [ ] **Step 5:** `npx vitest run` → PASS; `npm run build` → sucesso.
-- [ ] **Step 6:** `.env.example` com `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OWNER_USER_ID`, `TRELLO_KEY`, `TRELLO_TOKEN`, `TRELLO_MEMBER_ID`, `CRON_SECRET`, `CENTRAL_MCP_TOKEN`.
-- [ ] **Step 7:** `git init`, commit `chore: base do projeto Central`. Criar repositório **privado** `central` no GitHub do usuário (`gh repo create central --private --source . --push`; se o `gh` não estiver logado, pedir ao usuário para criar e informar a URL).
+1. **Virada do dia:** um prazo `2026-12-05` visto às 23:30 de 04/12 é "amanhã". Já está coberto em `nucleo/datas.test.ts`.
+2. **Mesma resposta nos dois lados:** a tela Hoje e o `resumo_do_dia` contam igual porque usam a mesma `v_carga_projeto`. Um teste compara os números das duas sobre a mesma base em memória.
+3. **Cliente de outro projeto:** quem recusa é a FK composta, e a mensagem vem do `nucleo/`, idêntica no app e no Conector.
+4. **Token do MCP errado ou ausente:** a resposta é 404 e nenhuma ferramenta roda. Teste em `mcp-route.test.ts`.
+5. **Migração do protótipo:** as contagens por coleção batem antes de o protótipo ser aposentado.
 
 ---
 
-### Task 2: Banco no Supabase (esquema, RLS e dados iniciais)
+### Task 1: Base do app
 
-**Files:**
-- Create: `supabase/migrations/0001_nucleo.sql`, `supabase/seed.sql`, `lib/db/types.ts`
+**Arquivos:** `app/` (create-next-app), `app/.env.example`, `app/vitest.config.ts`, `app/app/globals.css`, `app/app/layout.tsx`, `app/lib/utils.ts` (+ teste)
 
-**Interfaces:**
-- Produces (tabelas):
-  - `projetos(id uuid pk, owner_id, slug text unique, nome text, cor text, descricao text, ordem int)`
-  - `clientes(id uuid pk, owner_id, projeto_id fk, nome text, ativo bool default true)`; `unique(id, projeto_id)`
-  - `pessoas(id uuid pk, owner_id, nome text, projeto_id fk null, whatsapp text null)`
-  - `tarefas(id uuid pk, owner_id, titulo text not null, descricao text, projeto_id fk not null, cliente_id uuid null, status text check in ('a_fazer','em_andamento','concluida','sugerida') default 'a_fazer', prazo date null, origem text check in ('manual','trello','whatsapp','audio','claude') default 'manual', origem_ref text null, origem_url text null, pediu_id fk pessoas null, criado_em timestamptz default now(), atualizado_em timestamptz, concluido_em timestamptz)`. FK composta `(cliente_id, projeto_id) → clientes(id, projeto_id)` (garante cliente do mesmo projeto). `unique(owner_id, origem, origem_ref)`.
-  - `trello_fontes(id uuid pk, owner_id, board_id text, list_ids text[], projeto_id fk, cliente_id null, somente_meus bool default true)`
-  - `sincronizacoes(id uuid pk, owner_id, fonte text, inicio timestamptz, fim timestamptz, criadas int, atualizadas int, erro text null)`
-- Produces: tipos TS gerados em `lib/db/types.ts` (`Database`), via `generate_typescript_types` do Supabase.
+- [ ] `npx create-next-app@latest app --ts --tailwind --app --eslint --src-dir=false --import-alias "@/*"`. Instalar Supabase, zod, Lucide, mcp-handler, o SDK do MCP e o Vitest.
+- [ ] Configurar o `tsconfig`/Vitest para importar `../nucleo` (alias `@nucleo/*`).
+- [ ] **Teste que falha:** `cn('a', false, null, 'b')` → `'a b'`. Implementar `cn`.
+- [ ] Tokens CSS copiados do mockup (`--bg --side --card --hover --fg --fg2 --mut --line --pri --pri-bg --acc --acc-bg --ok --ok-bg --bad --bad-bg`): escuro em `:root`, claro em `[data-theme="light"]`.
+- [ ] `layout.tsx` com `lang="pt-BR"`, fontes Fira e o tema lido do cookie `tema`.
+- [ ] `npx vitest run` e `npm run build` passam. Commit `chore(app): base do app`.
 
-- [ ] **Step 1:** Criar o projeto Supabase **novo** chamado `central` na organização do usuário (Supabase MCP: `get_cost` → mostrar ao usuário → `confirm_cost` → `create_project`, região `sa-east-1`). Se houver custo diferente de zero, parar e perguntar.
-- [ ] **Step 2:** Escrever `0001_nucleo.sql` com as tabelas acima, `enable row level security` em todas e uma policy `dono` (`for all using (owner_id = auth.uid()) with check (owner_id = auth.uid())`). Trigger `atualizado_em = now()` em `tarefas`.
-- [ ] **Step 3:** `seed.sql` (rodado depois que o usuário criar o login na Task 4, com `:owner`): os 4 projetos com cores e ordem; 1 cliente padrão por projeto com o mesmo nome do projeto; para a Injection, "Cliente A" e "Cliente B" como provisórios (o usuário renomeia); pessoas Flávio, Gustavo (IQuattro), Eduardo (Dominit), Marcos Brito (Injection), Rice Davidson (Legion Elite).
-- [ ] **Step 4:** Aplicar com `apply_migration`. Verificar com `execute_sql`:
-  - inserir tarefa com `cliente_id` de outro projeto → erro de FK.
-  - `set role anon; select count(*) from tarefas;` → 0.
-  - inserir duas tarefas com o mesmo `('trello', 'abc')` e o mesmo dono → erro de unique.
-- [ ] **Step 5:** Gerar `lib/db/types.ts`. Rodar `get_advisors` (security) → nenhum aviso de RLS. Commit `feat(db): esquema do núcleo com RLS`.
+### Task 2: Login, dono e tipos
 
----
+**Arquivos:** `app/lib/supabase/{server,browser,admin}.ts`, `app/middleware.ts`, `app/app/login/page.tsx`, `app/app/auth/callback/route.ts`, `app/lib/db/types.ts`
 
-### Task 3: Domínio de tarefas (regras puras)
+- [ ] Login por **link mágico**. O `middleware` manda para `/login` quem está sem sessão.
+- [ ] **Com o Arthur:**
+  1. primeiro login;
+  2. `update config_central set dono_id = '<id do login>'`;
+  3. **desligar novos cadastros** em Supabase → Auth → Providers;
+  4. conferir que ele vê os 4 projetos e que outro usuário não vê nada.
+- [ ] Gerar `types.ts` (Supabase MCP `generate_typescript_types`). `supabaseAdmin()` só em código de servidor, com `import 'server-only'`.
+- [ ] Commit `feat(app): login e dono`.
 
-**Files:**
-- Create: `lib/tarefas/prazo.ts`, `lib/tarefas/prazo.test.ts`, `lib/tarefas/agrupar.ts`, `lib/tarefas/agrupar.test.ts`, `lib/tarefas/schema.ts`, `lib/tarefas/tarefas-schema.test.ts`, `lib/tarefas/tipos.ts`
+### Task 3: Casca e navegação
 
-**Interfaces:**
-- Produces:
-  - `type StatusTarefa = 'a_fazer'|'em_andamento'|'concluida'|'sugerida'`; `type OrigemTarefa = 'manual'|'trello'|'whatsapp'|'audio'|'claude'`
-  - `type Tarefa = { id; titulo; descricao: string|null; projetoId; clienteId: string|null; status: StatusTarefa; prazo: string|null /* YYYY-MM-DD */; origem: OrigemTarefa; origemRef: string|null; origemUrl: string|null; pediuNome: string|null; criadoEm: string; concluidoEm: string|null }`
-  - `hojeSP(agora?: Date): string` → `YYYY-MM-DD` em America/Sao_Paulo
-  - `rotuloPrazo(prazo: string|null, hoje: string): { texto: string; tom: 'normal'|'hoje'|'atrasada' }`
-  - `estaAtrasada(t: Tarefa, hoje: string): boolean`
-  - `agruparPorCliente(ts: Tarefa[], clientes: {id: string; nome: string}[]): { clienteId: string|null; nome: string; tarefas: Tarefa[] }[]`
-  - `ordenarTarefas(ts: Tarefa[]): Tarefa[]`: atrasadas primeiro, depois prazo crescente, sem prazo no fim, concluídas por último.
-  - `kpisHoje(ts: Tarefa[], hoje: string): { abertas: number; vencemHoje: number; atrasadas: number; concluidasSemana: number; sugeridas: number }` (a semana começa na segunda-feira)
-  - `novaTarefaSchema` e `atualizarTarefaSchema` (zod): `titulo` 1–200 caracteres sem espaços nas pontas; `prazo` `YYYY-MM-DD` opcional; `status` enum; `projetoId` uuid obrigatório; `clienteId` uuid opcional.
+**Arquivos:** `app/app/(app)/layout.tsx`, `app/components/shell/{Sidebar,BottomNav,ThemeToggle}.tsx`
 
-- [ ] **Step 1: Testes que falham** `prazo.test.ts`:
-```ts
-expect(hojeSP(new Date('2026-12-05T02:30:00Z'))).toBe('2026-12-04') // 23:30 em SP
-expect(rotuloPrazo('2026-12-04', '2026-12-04')).toEqual({ texto: 'hoje', tom: 'hoje' })
-expect(rotuloPrazo('2026-12-05', '2026-12-04')).toEqual({ texto: 'amanhã', tom: 'normal' })
-expect(rotuloPrazo('2026-12-03', '2026-12-04')).toEqual({ texto: 'ontem', tom: 'atrasada' })
-expect(rotuloPrazo('2026-12-01', '2026-12-04')).toEqual({ texto: 'seg 01', tom: 'atrasada' })
-expect(rotuloPrazo('2026-12-09', '2026-12-04')).toEqual({ texto: 'ter 09', tom: 'normal' })
-expect(rotuloPrazo(null, '2026-12-04')).toEqual({ texto: '—', tom: 'normal' })
-```
-`agrupar.test.ts`: o grupo `null` se chama "Sem cliente" e vem por último; `ordenarTarefas` com [sem prazo, concluída de ontem, amanhã, atrasada] → [atrasada, amanhã, sem prazo, concluída]; `kpisHoje` com hoje = qui 04/12 conta como `concluidasSemana` uma concluída na segunda 01/12 e não conta uma de domingo 30/11.
-`tarefas-schema.test.ts`: `titulo: '  '` → erro "Título obrigatório"; `prazo: '05/12/2026'` → erro; um objeto válido passa e devolve `titulo` sem espaços nas pontas.
-- [ ] **Step 2:** `npx vitest run lib/tarefas` → FAIL.
-- [ ] **Step 3:** Implementar com `date-fns` + `date-fns-tz` (`formatInTimeZone`, locale `ptBR`).
-- [ ] **Step 4:** `npx vitest run lib/tarefas` → PASS. Commit `feat(tarefas): regras de prazo, agrupamento e validação`.
+- [ ] **Desktop:**
+  - barra lateral com busca, Hoje, Caixa de entrada (com contador), Retornos (com contador), Campanhas ("etapa 3"), Relatórios;
+  - os projetos com sigla, cor e contagem de abertas.
+- [ ] **Celular:** barra inferior com Hoje · Projetos · Caixa · Retornos · Relatórios.
+- [ ] Verificar no navegador em 1280 e 375 px: sem rolagem horizontal e com o tema alternando. Commit.
 
----
+### Task 4: Hoje e Projeto
 
-### Task 4: Login, repositório de dados e casca do app
+**Arquivos:** `app/app/(app)/page.tsx`, `app/app/(app)/p/[slug]/page.tsx`, `app/app/(app)/actions.ts`, `app/components/tarefas/*`
 
-**Files:**
-- Create: `lib/supabase/server.ts`, `lib/supabase/browser.ts`, `lib/supabase/admin.ts`, `middleware.ts`, `lib/db/tarefas-repo.ts`, `lib/db/tarefas-repo.test.ts`, `app/login/page.tsx`, `app/auth/callback/route.ts`, `app/(app)/layout.tsx`, `components/shell/Sidebar.tsx`, `components/shell/BottomNav.tsx`, `components/shell/ThemeToggle.tsx`
+- [ ] **Teste que falha** `PainelTarefa.test.tsx`:
+  - uma tarefa do Trello com `origem_url` mostra "Abrir no Trello";
+  - "Marcar como feita" chama `onConcluir(id)`;
+  - a troca de cliente só oferece clientes do projeto.
+- [ ] **Hoje:**
+  - KPIs Abertas, Vencem hoje, Atrasadas, Concluídas na semana e Na caixa;
+  - listas de atrasadas, hoje, próximos 7 dias e sem prazo;
+  - filtro por projeto em chips;
+  - barras "Carga por projeto" vindas de `v_carga_projeto`, na cor do projeto e com o número ao lado.
+- [ ] **Projeto:**
+  - capa com a cor do projeto e KPIs;
+  - lista agrupada por cliente, com "Geral" por último;
+  - painel da tarefa, à direita no desktop e como folha de baixo no celular, com status, prazo, cliente, título, descrição e origem;
+  - **Nova tarefa** com atalhos de prazo (Hoje · Amanhã · Sexta · +1 semana) e quem pediu.
+- [ ] Botão **"Perguntar ao Claude"** no projeto e na tarefa.
+- [ ] As server actions chamam o `criarCentral()` do núcleo sobre um `Rest` com a sessão do usuário. Commit.
 
-**Interfaces:**
-- Consumes: `Tarefa`, `novaTarefaSchema`, `atualizarTarefaSchema` (Task 3); tabelas (Task 2).
-- Produces:
-  - `interface TarefasRepo { listar(f?: { projetoId?: string; status?: StatusTarefa[] }): Promise<Tarefa[]>; criar(i: NovaTarefa): Promise<Tarefa>; atualizar(id: string, p: AtualizarTarefa): Promise<Tarefa>; upsertPorOrigem(i: NovaTarefa & { origem: OrigemTarefa; origemRef: string }): Promise<'criada'|'atualizada'|'igual'>; listarProjetos(): Promise<Projeto[]>; listarClientes(projetoId?: string): Promise<Cliente[]> }`
-  - `criarTarefasRepo(db: SupabaseClient<Database>, ownerId: string): TarefasRepo` em `lib/db/tarefas-repo.ts`. Mapeia snake_case → camelCase. `atualizar` com `status='concluida'` preenche `concluido_em`; sair de concluída limpa.
-  - `type Projeto = { id; slug; nome; cor; descricao: string|null }`, `type Cliente = { id; projetoId; nome }`
-  - `supabaseServer()`, `supabaseBrowser()`, `supabaseAdmin()` (service role, **só em código de servidor**).
+### Task 5: Retornos pendentes
 
-- [ ] **Step 1: Teste que falha** `tarefas-repo.test.ts` com um cliente Supabase falso (objeto que grava as chamadas): `upsertPorOrigem` com o mesmo título e prazo de uma linha existente → `'igual'` e nenhum update emitido; `atualizar(id, { status: 'concluida' })` envia `concluido_em` não nulo.
-- [ ] **Step 2:** Implementar o repo. Run → PASS.
-- [ ] **Step 3:** Login por **link mágico no e-mail** (Supabase Auth). O `middleware.ts` redireciona para `/login` sem sessão. Desligar novos cadastros no painel do Supabase depois que o usuário criar a conta dele; aí rodar `seed.sql` com o `id` dele e gravar esse id em `OWNER_USER_ID`.
-- [ ] **Step 4:** Casca seguindo `docs/mockups/telas-v3-notion.html`:
-  - **Desktop (≥768 px):** barra lateral com busca (visual), Hoje, Caixa de entrada, Retornos pendentes, Campanhas, Relatórios, projetos com clientes aninhados e cor/sigla.
-  - **Celular:** `BottomNav` com Hoje · Projetos · Retornos · Campanhas.
-  - **Telas ainda não construídas** (Caixa de entrada, Retornos, Campanhas, Relatórios): página vazia "Chega na etapa N", com N tirado da seção 9 do desenho.
-  - `ThemeToggle` grava o cookie `tema`.
-- [ ] **Step 5:** Verificar no navegador (preview), em 1280 px e 375 px: login → app; sem rolagem horizontal; alternância de tema funciona. Commit `feat: login, repositório e casca do app`.
+- [ ] **Teste que falha:** o texto pronto para responder muda conforme o tipo, `prometido` ou `sem_resposta`, como no protótipo.
+- [ ] Tela com abas "Eu prometi" e "Estão me esperando", ordenada por prazo. Ações: criar, resolver, reabrir e **copiar resposta pronta**.
+- [ ] Mostrar "ver resolvidos". Commit.
 
----
+### Task 6: Caixa de entrada
 
-### Task 5: Telas Hoje e Projeto (lista estilo Notion + painel)
+- [ ] **Captura rápida:** texto, ou **ditado** pelo microfone com a Web Speech API (`pt-BR`), com projeto e pessoa opcionais.
+- [ ] **Classificar** cada item:
+  - **virar tarefa:** abre "Nova tarefa" preenchida; ao salvar, o item fica `aceita` e guarda o `tarefa_id`;
+  - **virar retorno** (`sem_resposta`);
+  - **descartar.**
+- [ ] **Teste que falha:** aceitar cria a tarefa e marca o item numa única ação, sem deixar meio-feito. Commit.
 
-**Files:**
-- Create: `app/(app)/page.tsx` (Hoje), `app/(app)/p/[slug]/page.tsx`, `app/(app)/actions.ts`, `components/tarefas/ListaTarefas.tsx`, `components/tarefas/LinhaTarefa.tsx`, `components/tarefas/PainelTarefa.tsx`, `components/tarefas/NovaTarefa.tsx`, `components/kpi/Kpi.tsx`, `components/kpi/BarrasHorizontais.tsx`, `components/tarefas/PainelTarefa.test.tsx`
+### Task 7: Relatórios
 
-**Interfaces:**
-- Consumes: `TarefasRepo` (Task 4), `kpisHoje`, `rotuloPrazo`, `agruparPorCliente`, `ordenarTarefas` (Task 3).
-- Produces (server actions em `actions.ts`): `criarTarefaAction(form: FormData)`, `atualizarTarefaAction(id: string, patch: AtualizarTarefa)`, `concluirTarefaAction(id: string)`, todos com `revalidatePath`.
+- [ ] Lista agrupada por semana (segunda-feira), com rascunho ou enviado e o número de anexos.
+- [ ] Edição dos campos: investimento, resultados, custo, variação, "o que fizemos", "próxima semana" e "ponto de atenção".
+- [ ] **Anexos:**
+  - **PDF:** upload para o bucket `relatorios` (privado); abre por URL assinada.
+  - **HTML:** link `https://`.
+- [ ] **Copiar texto** (formato WhatsApp) e **Marcar enviado** / **Voltar a rascunho**.
+- [ ] **Teste que falha:** "Copiar texto" junta "o que fizemos" e "próxima semana" item a item, como o protótipo. Commit.
 
-- [ ] **Step 1: Teste que falha** `PainelTarefa.test.tsx`: renderiza uma tarefa de origem `trello` com `origemUrl` e mostra o link "Abrir no Trello"; clicar em "Marcar como feita" chama `onConcluir(id)`; para uma tarefa `sugerida`, mostra os botões "Aceitar" e "Descartar" em vez de "Marcar como feita".
-- [ ] **Step 2:** Implementar os componentes. Run → PASS.
-- [ ] **Step 3: Hoje:**
-  - **KPIs:** Abertas, Vencem hoje, Concluídas na semana, Sugeridas.
-  - **Lista:** atrasadas + hoje + próximos 7 dias, todos os projetos.
-  - **Filtro** por projeto em chips.
-  - **Gráfico de barras** "Carga por projeto" com as abertas por projeto, na cor do projeto, mostrando o número ao lado (não depender só da cor).
-- [ ] **Step 4: Página do projeto `/p/[slug]`:**
-  - **Topo:** capa em gradiente da cor do projeto, ícone com a sigla, título, descrição e "última sincronização" (de `sincronizacoes`).
-  - **KPIs:** Abertas, Atrasadas e, como placeholder, Retornos e Invest. 7d com "—" e o texto "etapa 2/3".
-  - **Visões:** abas Lista (funciona) · Quadro · Calendário · Campanhas ("em breve").
-  - **Lista:** agrupada por cliente, com linha = checkbox, título, status, origem + quem pediu, prazo.
-  - **Painel da tarefa:** clicar na linha abre `PainelTarefa` à direita no desktop e como folha de baixo no celular. Dá pra editar status, prazo, cliente e título.
-  - **Nova tarefa:** botão **Nova** abre `NovaTarefa`, com projeto pré-preenchido e cliente filtrado pelo projeto.
-- [ ] **Step 5:** Verificar no preview, em 1280 px e 375 px:
-  - criar, editar e concluir uma tarefa; o KPI atualiza;
-  - uma tarefa com prazo de ontem aparece em vermelho como "ontem";
-  - não há rolagem horizontal.
-  Tirar screenshot. Commit `feat: telas Hoje e Projeto`.
+### Task 8: Conector da Central (MCP)
 
----
+**Arquivos:** `app/lib/mcp/ferramentas.ts` (+ teste), `app/app/api/mcp/[token]/[transport]/route.ts`, `app/app/api/mcp/mcp-route.test.ts`
 
-### Task 6: Sincronização do Trello (IQuattro)
+- [ ] **Ferramentas** (descrições em pt-BR, schemas zod), cada uma uma camada fina sobre `criarCentral()`:
+  - `resumo_do_dia`, `listar_tarefas`, `criar_tarefa`, `atualizar_tarefa`;
+  - `listar_retornos`, `criar_retorno`, `resolver_retorno`;
+  - `listar_caixa`, `classificar_item_caixa`;
+  - `ver_projeto`, `ver_relatorio`, `salvar_relatorio`.
+- [ ] **Novas no núcleo, com teste primeiro:**
+  - `classificarItemCaixa`;
+  - `verRelatorio`;
+  - `salvarRelatorio`: faz upsert por (projeto, cliente, segunda-feira), sempre `rascunho`, e anexos via URL. **Nunca envia nada.**
+- [ ] **Rota:** compara o token com `CENTRAL_MCP_TOKEN` em tempo constante; se não bater, responde 404. O token nunca vai para os logs.
+- [ ] **Teste:** token errado ou ausente → 404; as 12 ferramentas aparecem. Testar local com `npx @modelcontextprotocol/inspector`. Commit.
 
-**Files:**
-- Create: `lib/trello/cliente.ts`, `lib/trello/mapear.ts`, `lib/trello/mapear.test.ts`, `lib/trello/sync.ts`, `lib/trello/sync.test.ts`, `app/api/cron/trello/route.ts`, `vercel.json`, `components/SincronizarAgora.tsx`
+### Task 9: Publicar e ligar no Claude *(com o Arthur)*
 
-**Interfaces:**
-- Consumes: `TarefasRepo.upsertPorOrigem` (Task 4); tabela `trello_fontes`, `sincronizacoes`.
-- Produces:
-  - `type CardTrello = { id: string; name: string; desc: string; due: string|null; closed: boolean; idMembers: string[]; idList: string; url: string }`
-  - `buscarCards(fonte: { boardId: string; listIds: string[] }, cred: { key: string; token: string }): Promise<CardTrello[]>`: `GET https://api.trello.com/1/lists/{id}/cards?filter=all&fields=name,desc,due,closed,idMembers,idList,url` para cada lista.
-  - `mapearCard(card: CardTrello, fonte: TrelloFonte, membroId: string): NovaTarefa & { origem: 'trello'; origemRef: string } | null`: `null` quando `somente_meus` e o membro não está em `idMembers`. `due` vira data em SP; `closed` vira `status: 'concluida'`; `origemUrl = card.url`; `descricao = desc` (até 2.000 caracteres).
-  - `sincronizarTrello(repo: TarefasRepo, fontes: TrelloFonte[], buscar: typeof buscarCards, membroId: string): Promise<{ criadas: number; atualizadas: number; ignoradas: number }>`
+- [ ] **Projeto Vercel novo:** ligado ao repositório, com Root Directory `app/` e plano grátis.
+  - Cadastrar as variáveis, com `CENTRAL_MCP_TOKEN` gerado por `openssl rand -hex 32`.
+  - Fazer o deploy.
+- [ ] **PWA:** `manifest.webmanifest` e ícones. Supabase Auth com a URL de produção. Instalar no celular.
+- [ ] **`.mcp.json`** na raiz: `{"mcpServers":{"central":{"type":"http","url":"${CENTRAL_MCP_URL}"}}}`.
+  - O Arthur cadastra `CENTRAL_MCP_URL` nas variáveis do ambiente `central-projetos`. Ele mesmo, porque a URL tem o token.
+  - Eu proponho liberar o domínio da Vercel na rede do ambiente.
+- [ ] O Arthur adiciona o conector em claude.ai → Configurações → Conectores, com a mesma URL.
+- [ ] Atualizar o `CLAUDE.md`: o Conector passa a ser a opção 1, e o script segue como plano B.
+- [ ] **Agendamento diário da Vercel** (`/api/cron/manter`, 1×/dia): uma consulta leve que impede o Supabase grátis de pausar por inatividade.
 
-- [ ] **Step 1: Testes que falham** `mapear.test.ts`:
-  - `due: '2026-12-05T02:00:00.000Z'` → `prazo: '2026-12-04'`;
-  - `due: null` → `prazo: null`;
-  - `closed: true` → `status: 'concluida'`;
-  - um card sem o membro, com `somente_meus=true`, → `null`; com `somente_meus=false` → tarefa.
+### Task 10: Migrar o protótipo e aposentá-lo
 
-  `sync.test.ts`, com o repo em memória e `buscar` falso: duas execuções seguidas com os mesmos cards → a 1ª dá `{ criadas: 2 }` e a 2ª dá `{ criadas: 0, atualizadas: 0 }`.
-- [ ] **Step 2:** Implementar. Run → PASS.
-- [ ] **Step 3:** `route.ts` (GET):
-  - exige `Authorization: Bearer ${CRON_SECRET}`, senão 401;
-  - usa `supabaseAdmin()` + `OWNER_USER_ID`;
-  - grava uma linha em `sincronizacoes`, inclusive o `erro` se falhar.
+- [ ] **Ler** as coleções do artifact `945f3663-…` (`db_list`/`db_query`): `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `sugestoes`, `relatorios`.
+- [ ] **Mapear:**
+  - status: `fazendo` → `em_andamento`, `feito` → `concluida`; o `feitoEm` vira `concluido_em`;
+  - `sugestoes` → `caixa_entrada` (status `nova`);
+  - `pediu` → `pessoas`;
+  - clientes `injection-a`/`b` pelo `slug`;
+  - relatórios: "R$ 1.250" vira 1250.00, "48 leads" vira 48 + "leads";
+  - anexos: o PDF sai do artifact (`read_asset`) e vai para o Storage; o HTML mantém a `url`.
+- [ ] **Escrever** um script `scripts/migrar-prototipo.ts` idempotente, com `origem_ref = id no protótipo`. Primeiro um ensaio sem gravar; depois, de verdade.
+- [ ] **Conferir** as contagens por coleção e as abertas por projeto (protótipo × `scripts/central resumo`).
+- [ ] **Aposentar o protótipo:**
+  - aviso "aposentado: use o app" no protótipo;
+  - `CLAUDE.md` e `README.md` sem a referência ao protótipo como fonte;
+  - reescrever `docs/automacao-relatorios.md` para gravar via `salvar_relatorio`.
 
-  `vercel.json`: `{"crons":[{"path":"/api/cron/trello","schedule":"0 10 * * *"}]}`. O botão `SincronizarAgora` na página da IQuattro chama uma server action que roda a mesma função.
-- [ ] **Step 4:** Com o usuário, cadastrar em `trello_fontes` os quadros e listas da IQuattro (ele indica quais) e pegar `TRELLO_MEMBER_ID` (`GET /1/members/me`). Rodar "Sincronizar agora" e conferir que os cards aparecem com o link "Abrir no Trello". Rodar de novo e conferir que não duplicou. Commit `feat: sincronização do Trello`.
+### Teste de aceite (Arthur, pelo celular)
+
+1. No chat do Claude: "cria tarefa pro Cliente A da Injection: revisar orçamento, sexta" → ela aparece no app.
+2. Numa conversa neste repositório (ambiente `central-projetos`): "o que tenho hoje na Legion?" → a resposta bate com a tela Hoje.
+3. Concluir a tarefa no app → o Claude não a lista mais.
 
 ---
 
-### Task 7: Conector MCP da Central para o Claude
+## O que mudou em relação ao plano original
 
-**Files:**
-- Create: `lib/mcp/ferramentas.ts`, `lib/mcp/ferramentas.test.ts`, `app/api/mcp/[token]/[transport]/route.ts`, `app/api/mcp/mcp-route.test.ts`
-
-**Interfaces:**
-- Consumes: `TarefasRepo` (Task 4), `kpisHoje`, `rotuloPrazo`, `hojeSP` (Task 3).
-- Produces: `criarFerramentas(repo: TarefasRepo, agora: () => Date)` devolvendo handlers puros:
-  - `listar_tarefas({ projeto?: string /* slug ou nome */, status?: StatusTarefa[], ate?: string /* YYYY-MM-DD */ }) → texto` em linhas `- [status] título · projeto › cliente · prazo (id: …)`
-  - `criar_tarefa({ titulo, projeto, cliente?, prazo?, descricao? }) → texto` com `origem: 'claude'`. Projeto e cliente são achados por nome, sem diferenciar maiúsculas e sem acento. Se o nome for ambíguo ou não existir, devolve um erro listando as opções válidas.
-  - `atualizar_tarefa({ id, status?, prazo?, titulo? }) → texto`
-  - `resumo_do_dia({}) → texto`: KPIs de hoje + as tarefas atrasadas e de hoje, agrupadas por projeto.
-- Rota: `createMcpHandler` (do `mcp-handler`) registra as 4 ferramentas com schemas zod e descrições em português. O handler compara `params.token` com `CENTRAL_MCP_TOKEN` em tempo constante (`crypto.timingSafeEqual`) e, se não bater, responde **404**.
-
-- [ ] **Step 1: Testes que falham** `ferramentas.test.ts`, com o repo em memória:
-  - `criar_tarefa({ titulo: 'X', projeto: 'injecao' })` → erro contendo "Injection" (sugestão por semelhança);
-  - `criar_tarefa({ titulo: 'X', projeto: 'injection', cliente: 'cliente a' })` → cria com o cliente certo;
-  - `criar_tarefa` com um cliente da Legion dentro da Injection → erro "Cliente não pertence ao projeto";
-  - `resumo_do_dia` em 04/12 contém "Atrasadas: 1" quando existe uma tarefa com prazo 03/12.
-
-  `mcp-route.test.ts`: token errado → 404; sem token → 404.
-- [ ] **Step 2:** Implementar. Run → PASS.
-- [ ] **Step 3:** Rodar local (`npm run dev`) e testar com `npx @modelcontextprotocol/inspector`, apontando para `http://localhost:3000/api/mcp/<token>/mcp`: as 4 ferramentas aparecem e `resumo_do_dia` responde. Commit `feat: conector MCP da Central`.
-
----
-
-### Task 8: Publicar e ligar no Claude (com o usuário)
-
-**Files:**
-- Modify: `README.md` (como rodar, variáveis, como adicionar o conector)
-
-- [ ] **Step 1:** Criar o projeto na Vercel ligado ao repositório GitHub `central` (pelo painel, ou pela CLI `vercel link` + `vercel env add` se ela estiver logada). Cadastrar todas as variáveis do `.env.example`, com `CRON_SECRET` e `CENTRAL_MCP_TOKEN` gerados com `openssl rand -hex 32`. Deploy de produção.
-- [ ] **Step 2:** No Supabase Auth, colocar a URL de produção em Site URL e Redirect URLs. Login pelo celular → instalar como app ("Adicionar à tela inicial"); o app precisa de `manifest.webmanifest` + ícones (incluir aqui).
-- [ ] **Step 3:** O usuário adiciona o conector em claude.ai → Configurações → Conectores → "Adicionar conector personalizado", com a URL `https://<dominio>/api/mcp/<CENTRAL_MCP_TOKEN>/mcp`. Teste no app do Claude no celular: "o que eu tenho pra hoje?" chama `resumo_do_dia`, e "cria uma tarefa pro Cliente A da Injection: revisar orçamento, sexta" aparece no app.
-- [ ] **Step 4:** Conferir que o cron aparece em Vercel → Settings → Cron Jobs. Rodá-lo uma vez manualmente e ver a linha nova em `sincronizacoes`. Commit `docs: README de operação`.
+1. **O código fica neste repositório**, em `app/`. Saem o `git init`, o `gh repo create central` e o caminho `C:\dev\central`.
+2. **Banco e acesso do Claude foram feitos na etapa 0.** A antiga Task 2 (esquema) vira a Task 2 curta, de login e dono. O `owner_id` por linha e o `OWNER_USER_ID` saem; o usuário único fica por `config_central` + `privado.eh_dono()`.
+3. **As regras de domínio vêm de `nucleo/`** (datas, nomes, validações, textos), compartilhadas com o script e o Conector. Antes, ficavam só em `app/lib/tarefas`.
+4. **Status e origens do protótipo** (sem `sugerida`, com `aguardando` e `reuniao`). "Aceitar/Descartar" passa do painel da tarefa para a Caixa de entrada.
+5. **Escopo ampliado** com o que o protótipo já validou: Retornos, Caixa de entrada com ditado e Relatórios com anexos PDF/HTML.
+6. **Sem chat com LLM embutido:** entram os botões "Perguntar ao Claude".
+7. **O Trello sai** (antiga Task 6) e vai para a etapa 2, junto com `TRELLO_*`, `CRON_SECRET` e `trello_fontes`.
+8. **O Conector ganha as ferramentas da seção 6.4 da especificação** (exceto métricas): 12 em vez de 4.
+9. **Acesso na nuvem:** `.mcp.json` + `CENTRAL_MCP_URL` no ambiente `central-projetos`, com o script como plano B.
+10. **Chaves novas do Supabase:** a publicável e a secreta. As antigas, `anon` e `service_role`, deixam de funcionar no fim de 2026.
+11. **Novas tasks:** migração do protótipo, PWA e o agendamento diário que mantém o Supabase acordado.
