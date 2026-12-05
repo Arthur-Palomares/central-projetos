@@ -1,6 +1,6 @@
 # Central: Etapa 2 (Demandas entrando sozinhas: Trello). Plano de implementação
 
-*05/12/2026 · status: implementado na branch `etapa-2-trello`, aguardando o ok do Arthur nas decisões abaixo antes do merge*
+*05/12/2026 · status: implementado na branch `etapa-2-trello` (migração 0005 aplicada), aguardando o ok do Arthur nas decisões abaixo antes do merge*
 
 > O Arthur pediu para seguir com as etapas e deixar para depois o que depende dele. Por isso o código foi escrito junto com o plano. As decisões marcadas **(padrão)** podem mudar sem retrabalho grande; ele aprova ou ajusta no PR.
 
@@ -53,60 +53,60 @@ Conector: sincronizar_trello┘        │                    (caixa_entrada, ta
 ## Tarefas
 
 ### T1. Base (migração `0005_trello.sql`)
-- [ ] Tabela `trello_quadros`:
+- [x] Tabela `trello_quadros`:
   - colunas `quadro_id` (único), `nome`, `url`, `projeto_id`, `cliente_id` (FK composta com o projeto), `so_meus` (padrão `true`), `listas text[]`, `ativo`, `criado_em`, `atualizado_em`;
   - RLS de dono e trigger de `atualizado_em`.
-- [ ] `origem_dados jsonb` em `tarefas` e `caixa_entrada`: o último estado visto no Trello (quadro, lista, título, prazo, fechado, motivo).
-- [ ] `detalhe jsonb` em `sincronizacoes`: quadros, avisos e contagens.
-- [ ] `classificar_item_caixa` passa a copiar `origem_dados` para a tarefa (o espelho em `rest-memoria` também).
+- [x] `origem_dados jsonb` em `tarefas` e `caixa_entrada`: o último estado visto no Trello (quadro, lista, título, prazo, fechado, motivo).
+- [x] `detalhe jsonb` em `sincronizacoes`: quadros, avisos e contagens.
+- [x] `classificar_item_caixa` passa a copiar `origem_dados` para a tarefa (o espelho em `rest-memoria` também).
 
 ### T2. Cliente do Trello (`nucleo/trello.ts`), testes primeiro
-- [ ] `eu()`, `quadros()`, `listas(quadro)`, `cartoes(quadro)` e `cartao(id)` (404 = `null`).
-- [ ] A autenticação vai no cabeçalho `Authorization: OAuth oauth_consumer_key="…", oauth_token="…"`.
-- [ ] Erros em pt-BR, cada um com seu tipo:
+- [x] `eu()`, `quadros()`, `listas(quadro)`, `cartoes(quadro)` e `cartao(id)` (404 = `null`).
+- [x] A autenticação vai no cabeçalho `Authorization: OAuth oauth_consumer_key="…", oauth_token="…"`.
+- [x] Erros em pt-BR, cada um com seu tipo:
   - **credencial** (401 no `members/me`);
   - **sem_acesso** (401/403/404 no quadro);
   - **limite** (429);
   - **rede**.
 
 ### T3. Sincronização (`nucleo/sinc-trello.ts`), testes primeiro
-- [ ] Abre uma linha em `sincronizacoes` e fecha com fim, contagens, erro e detalhe.
-- [ ] Para cada quadro ativo: lê listas e cards e filtra (só os meus, listas, concluídos).
-- [ ] Card sem registro na Central: cria o item na caixa. Um conflito de índice único (duas sincronizações ao mesmo tempo) conta como "já existia".
-- [ ] Card com sugestão nova: atualiza o texto e os dados.
-- [ ] Card com tarefa: aplica a comparação de três vias (título e prazo).
-- [ ] Sugestão descartada ou aceita como retorno: não mexe.
-- [ ] Tarefas e sugestões abertas cujo card sumiu da lista: consulta o card (até 30 por vez).
+- [x] Abre uma linha em `sincronizacoes` e fecha com fim, contagens, erro e detalhe.
+- [x] Para cada quadro ativo: lê listas e cards e filtra (só os meus, listas, concluídos).
+- [x] Card sem registro na Central: cria o item na caixa. Um conflito de índice único (duas sincronizações ao mesmo tempo) conta como "já existia".
+- [x] Card com sugestão nova: atualiza o texto e os dados.
+- [x] Card com tarefa: aplica a comparação de três vias (título e prazo).
+- [x] Sugestão descartada ou aceita como retorno: não mexe.
+- [x] Tarefas e sugestões abertas cujo card sumiu da lista: consulta o card (até 30 por vez).
   - Fechado ou excluído: ganha a marca.
   - Quadro sem acesso: não mexe.
-- [ ] Configuração: `quadrosTrello()`, `salvarQuadroTrello()`, `removerQuadroTrello()` e `ultimaSincronizacao()`.
+- [x] Configuração: `quadrosTrello()`, `salvarQuadroTrello()`, `removerQuadroTrello()` e `ultimaSincronizacao()`.
 
 ### T4. Texto (Conector e script)
-- [ ] `central.sincronizarTrello()`: resumo curto da sincronização.
-- [ ] `resumo()` ganha uma linha do Trello: última sincronização e aviso de erro.
-- [ ] Tarefas fechadas no Trello saem com "· fechado no Trello" nas listas.
-- [ ] Nova ferramenta do Conector: `sincronizar_trello`, a 15ª.
+- [x] `central.sincronizarTrello()`: resumo curto da sincronização.
+- [x] `resumo()` ganha uma linha do Trello: última sincronização e aviso de erro.
+- [x] Tarefas fechadas no Trello saem com "· fechado no Trello" nas listas.
+- [x] Nova ferramenta do Conector: `sincronizar_trello`, a 15ª.
 
 ### T5. App
-- [ ] `/api/cron/diario`: `CRON_SECRET`, consulta leve e sincronização quando o Trello está configurado. O `vercel.json` passa a rodar às 9h07 UTC (6h07 em São Paulo).
-- [ ] **Ajustes → Trello** (`/ajustes`):
+- [x] `/api/cron/diario`: `CRON_SECRET`, consulta leve e sincronização quando o Trello está configurado. O `vercel.json` passa a rodar às 9h07 UTC (6h07 em São Paulo).
+- [x] **Ajustes → Trello** (`/ajustes`):
   - situação: configurado ou não, usuário do Trello, última sincronização;
   - botão "Sincronizar agora";
   - quadros escolhidos (projeto, cliente, só os meus, ativo, remover);
   - "Adicionar quadro", com a lista vinda do Trello.
-- [ ] **Caixa:**
+- [x] **Caixa:**
   - linha da última sincronização com o botão "Sincronizar agora";
   - item do Trello com link "Abrir no Trello" e a marca "Fechado no Trello";
   - "Virar tarefa" com o prazo do card.
-- [ ] **Hoje:** aviso quando a última sincronização falhou ou está velha (mais de 36 h).
-- [ ] **Painel da tarefa:** marca "Fechado no Trello".
-- [ ] **Modo demonstração:** um Trello falso com quadro, listas e cards, para testar o fluxo inteiro sem conta.
+- [x] **Hoje:** aviso quando a última sincronização falhou ou está velha (mais de 36 h).
+- [x] **Painel da tarefa:** marca "Fechado no Trello".
+- [x] **Modo demonstração:** um Trello falso com quadro, listas e cards, para testar o fluxo inteiro sem conta.
 
 ### T6. Documentação
-- [ ] `.env.example`: `TRELLO_API_KEY` e `TRELLO_TOKEN`.
-- [ ] [docs/rotina-manha.md](../../rotina-manha.md): o prompt da rotina da manhã.
-- [ ] `ETAPAS.md` e histórico.
-- [ ] `projetos/iquattro/README.md`: como a sincronização funciona.
+- [x] `.env.example`: `TRELLO_API_KEY` e `TRELLO_TOKEN`.
+- [x] [docs/rotina-manha.md](../../rotina-manha.md): o prompt da rotina da manhã.
+- [x] `ETAPAS.md` e histórico.
+- [x] `projetos/iquattro/README.md`: como a sincronização funciona.
 
 ## O que só o Arthur pode fazer
 

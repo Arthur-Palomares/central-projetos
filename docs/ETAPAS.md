@@ -56,12 +56,22 @@ Plano (revisado na etapa 0): [2026-12-04-etapa-1-nucleo.md](superpowers/plans/20
   - Falta o Arthur: conectar o GitHub na Vercel, cadastrar as duas chaves secretas, configurar o login no Supabase e adicionar o conector.
   - Depois disso, o teste de aceite.
 
-## Etapa 2: Demandas entrando sozinhas (Trello) ⬜
+## Etapa 2: Demandas entrando sozinhas (Trello) 🟨
+
+Plano: [2026-12-05-etapa-2-trello.md](superpowers/plans/2026-12-05-etapa-2-trello.md).
 
 - Sincronização do Trello da IQuattro (só leitura), com cron diário da Vercel e botão "Sincronizar agora".
 - Cards novos entram como **sugestão**; cards já aceitos são atualizados sem duplicar.
 - Rotina diária do Claude: resumo da manhã + sugestões agrupadas.
 - **Teste de aceite:** um card novo no Trello aparece como sugestão no app no dia seguinte, sem duplicar ao sincronizar de novo.
+- **Situação em 05/12/2026:**
+  - Código pronto na branch `etapa-2-trello`, que depende da etapa 1;
+  - migração `0005` aplicada no Supabase.
+  - Falta o Arthur:
+    - aprovar as decisões do plano;
+    - criar a chave e o token do Trello e cadastrá-los na Vercel;
+    - escolher o quadro em Ajustes;
+    - aprovar o horário da rotina da manhã.
 
 ## Etapa 3: Resultados (métricas e relatórios automáticos) ⬜
 

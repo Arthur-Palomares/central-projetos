@@ -2,6 +2,31 @@
 
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
+- 2026-12-05: **Etapa 2 (código pronto, falta o Arthur).** Branch `etapa-2-trello`, que parte da etapa 1.
+  - **Sincronização do Trello, só leitura:**
+    - `nucleo/trello.ts`: cliente da API, com a chave no cabeçalho OAuth;
+    - `nucleo/sinc-trello.ts`: as regras.
+  - **Card novo** atribuído ao Arthur e fora de lista de "concluído" vira sugestão na caixa.
+  - **Card já na Central** acompanha o Trello sem duplicar:
+    - o título e o prazo da tarefa mudam quando mudam lá;
+    - o que o Arthur editou fica.
+  - **Card fechado** só ganha a marca "Fechado no Trello"; a tarefa não é concluída sozinha.
+  - **Migração `0005`** (aplicada):
+    - tabela `trello_quadros`;
+    - `origem_dados` em tarefas e caixa;
+    - `sincronizacoes.detalhe`;
+    - `classificar_item_caixa` passa a levar `origem_dados`.
+  - **Agendamento:** `/api/cron/diario` substitui `/api/cron/manter`; ele mantém o Supabase acordado e sincroniza, às 6h07 em São Paulo.
+  - **App:**
+    - Ajustes → Trello (escolher quadro, projeto, cliente, "só os meus");
+    - "Sincronizar agora" na Caixa;
+    - aviso na tela Hoje se falhar ou parar;
+    - "Virar tarefa" já vem com o prazo do card.
+  - **Conector:** `sincronizar_trello` (15 ferramentas); o `resumo_do_dia` mostra a situação do Trello.
+  - **Rotina da manhã:** texto pronto em `docs/rotina-manha.md`, criada só depois do ok do Arthur.
+  - **Login** (pedido do Arthur): e-mail e senha, com código por e-mail como plano B. A senha é criada por ele no painel do Supabase.
+  - **Testes:** 131 na raiz (núcleo e script) e 31 no app; fluxo completo no navegador em modo demonstração.
+
 - 2026-12-05: **Etapa 1 (código pronto, falta publicar).** Branch `etapa-1-nucleo`.
   - **App Next.js 16 em `app/`:**
     - telas Hoje, Projeto, Retornos, Caixa (com ditado), Relatórios (anexos PDF/HTML) e Busca;
