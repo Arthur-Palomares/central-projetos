@@ -6,7 +6,7 @@ import { Check, ExternalLink, MessageSquareQuote, RotateCcw, Sparkles, Trash2, X
 import { atalhosPrazo } from '@nucleo/datas.ts'
 import type { MudancaTarefa } from '@nucleo/dados.ts'
 import { linkClaude, perguntaTarefa } from '@nucleo/textos.ts'
-import { ROTULO_ORIGEM, ROTULO_STATUS, STATUS, type Cliente, type Projeto, type Tarefa } from '@nucleo/tipos.ts'
+import { ROTULO_ORIGEM, ROTULO_STATUS, STATUS, rotuloFechado, type Cliente, type Projeto, type Tarefa } from '@nucleo/tipos.ts'
 import { Sigla } from '@/components/ui/sigla'
 import { Prazo } from '@/components/ui/prazo'
 
@@ -117,6 +117,11 @@ export function PainelTarefa(p: PropsPainel) {
             <a href={t.origem_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-pri font-semibold">
               Abrir no Trello<ExternalLink className="size-3.5" aria-hidden />
             </a>
+          )}
+          {t.status !== 'concluida' && rotuloFechado(t.origem_dados) && (
+            <span className="tag bg-acc-bg text-acc first-letter:uppercase" title="O card foi fechado no Trello. Conclua aqui se já foi feito.">
+              {rotuloFechado(t.origem_dados)}
+            </span>
           )}
           {t.origem !== 'trello' && t.origem_url && (
             <a href={t.origem_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-pri font-semibold">

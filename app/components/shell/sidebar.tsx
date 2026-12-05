@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { BarChart3, FileText, Inbox, LogOut, Reply, Sun } from 'lucide-react'
+import { BarChart3, FileText, Inbox, LogOut, Reply, Settings, Sun } from 'lucide-react'
 import { sair } from '@/app/login/acoes'
 import { Sigla } from '@/components/ui/sigla'
 import { Busca } from './busca'
@@ -44,7 +44,8 @@ export function Sidebar({ nav }: { nav: DadosNav }) {
           <Contador n={p.abertas} tom="mut" />
         </NavLink>
       ))}
-      <form action={sair} className="mt-auto">
+      <NavLink href="/ajustes" className="mt-auto"><Settings className="size-4 text-mut" aria-hidden />Ajustes</NavLink>
+      <form action={sair}>
         <button className="flex items-center gap-2.5 px-2.5 min-h-9 w-full rounded-md text-[13px] text-mut hover:bg-hover hover:text-fg">
           <LogOut className="size-4" aria-hidden />Sair
         </button>

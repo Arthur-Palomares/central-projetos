@@ -9,10 +9,11 @@ import { criarClienteRest } from '@nucleo/supabase-rest.ts'
 import { restDemo } from '@/lib/demo'
 import { INSTRUCOES, registrarFerramentas } from '@/lib/mcp/ferramentas'
 import { tokenValido } from '@/lib/mcp/token'
+import { trelloDoApp } from '@/lib/trello'
 import { modoDemo, supabaseUrl } from '@/lib/supabase/env'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 60
 
 /** A Central com a chave secreta (sem RLS): o Conector fala só com o Arthur, pelo token. */
 function central() {
@@ -22,7 +23,7 @@ function central() {
   return criarCentral(criarClienteRest({ url: supabaseUrl(), chave }))
 }
 
-const handler = createMcpHandler((server) => registrarFerramentas(server, central), {
+const handler = createMcpHandler((server) => registrarFerramentas(server, central, { trello: trelloDoApp }), {
   serverInfo: { name: 'central', version: '1.0.0' },
   instructions: INSTRUCOES,
 })

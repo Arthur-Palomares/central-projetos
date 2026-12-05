@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { criarCentral } from './central.ts'
 import { criarRestMemoria } from './rest-memoria.ts'
+import { cartaoFalso, criarTrelloMemoria } from './trello-memoria.ts'
 
 const P = { iq: 'p-iq', dom: 'p-dom', inj: 'p-inj', leg: 'p-leg' }
 const C = { a: 'c-a', b: 'c-b' }
@@ -203,6 +204,59 @@ describe('central', () => {
     })
     it('recusa texto vazio', async () => {
       await expect(central.mandarParaCaixa({ texto: '  ' })).rejects.toThrow(/Texto/)
+    })
+  })
+
+  describe('Trello', () => {
+    const quadro = { id: 'tq1', quadro_id: 'q1', nome: 'IQuattro Dev', url: null, projeto_id: P.iq, cliente_id: null, so_meus: true, listas: null, ativo: true }
+    const trello = () => criarTrelloMemoria({
+      eu: { id: 'eu', username: 'arthur', fullName: 'Arthur' },
+      quadros: [{ id: 'q1', name: 'IQuattro Dev', url: 'https://trello.com/b/q1', closed: false }],
+      listas: { q1: [{ id: 'l1', name: 'A fazer', closed: false }] },
+      cartoes: [cartaoFalso({ id: 'c1', name: 'Card novo', idBoard: 'q1', idList: 'l1', idMembers: ['eu'] })],
+    }).trello
+
+    it('resumo sem Trello configurado não fala de Trello', async () => {
+      expect(await central.resumo()).not.toContain('Trello')
+    })
+    it('resumo com quadro e sem sincronização ainda', async () => {
+      db.tabelas.trello_quadros = [{ ...quadro }]
+      expect(await central.resumo()).toContain('Trello: ainda não sincronizou.')
+    })
+    it('resumo mostra a última sincronização e o erro, se houve', async () => {
+      db.tabelas.trello_quadros = [{ ...quadro }]
+      db.tabelas.sincronizacoes = [
+        { id: 's1', fonte: 'trello', inicio: '2026-12-04T09:07:00Z', fim: '2026-12-04T09:07:05Z', criadas: 2, atualizadas: 1, erro: null },
+      ]
+      expect(await central.resumo()).toContain('Trello: sincronizado em 04/12 às 06:07 (2 novas, 1 atualizada).')
+      db.tabelas.sincronizacoes.push({ id: 's2', fonte: 'trello', inicio: '2026-12-04T12:00:00Z', fim: '2026-12-04T12:00:01Z', criadas: 0, atualizadas: 0, erro: 'IQuattro Dev: Sem acesso no Trello (401).' })
+      expect(await central.resumo()).toContain('Trello: ATENÇÃO, a sincronização de 04/12 às 09:00 falhou: IQuattro Dev: Sem acesso no Trello (401).')
+    })
+    it('resumo avisa quando a sincronização está velha (mais de 36 h)', async () => {
+      db.tabelas.trello_quadros = [{ ...quadro }]
+      db.tabelas.sincronizacoes = [{ id: 's1', fonte: 'trello', inicio: '2026-12-02T09:07:00Z', fim: '2026-12-02T09:07:05Z', criadas: 0, atualizadas: 0, erro: null }]
+      expect(await central.resumo()).toMatch(/Trello: sincronizado em 02\/12 às 06:07 \(nada novo\)\. Atenção: faz mais de 36 h/)
+    })
+    it('tarefa e item fechados no Trello aparecem marcados nas listas', async () => {
+      db.tabelas.tarefas.push({ id: 't9', titulo: 'Card arquivado', projeto_id: P.iq, cliente_id: null, status: 'a_fazer', prazo: null, pediu_id: null, origem: 'trello', origem_dados: { quadro: 'q1', lista: 'A fazer', titulo: 'Card arquivado', prazo: null, fechado: true, motivo: 'arquivado' } })
+      expect(await central.listarTarefas({ projeto: 'iquattro' })).toMatch(/Card arquivado · IQuattro · sem prazo · fechado no Trello \(arquivado\)/)
+      db.tabelas.caixa_entrada.push({ id: 'cx9', texto: 'Sugestão velha', projeto_id: P.iq, cliente_id: null, pessoa_id: null, origem: 'trello', status: 'nova', criado_em: '2026-12-03T12:00:00Z', origem_dados: { quadro: 'q1', lista: 'Feito', titulo: 'x', prazo: null, fechado: true, motivo: 'lista_concluida' } })
+      expect(await central.listarCaixa({})).toContain('Sugestão velha · IQuattro · trello · fechado no Trello (lista de concluído)')
+    })
+    it('sincronizarTrello: resumo curto do que entrou', async () => {
+      db.tabelas.trello_quadros = [{ ...quadro }]
+      const txt = await central.sincronizarTrello(trello())
+      expect(txt).toMatch(/^Trello sincronizado \(@arthur\): 1 sugestão nova na caixa/)
+      expect(txt).toContain('IQuattro Dev: 1 card')
+      expect(await central.sincronizarTrello(trello())).toMatch(/nada novo/)
+    })
+    it('sincronizarTrello sem Trello configurado no app: erro claro', async () => {
+      await expect(central.sincronizarTrello(null)).rejects.toThrow(/TRELLO_API_KEY e TRELLO_TOKEN/)
+    })
+    it('sincronizarTrello com token recusado: erro', async () => {
+      db.tabelas.trello_quadros = [{ ...quadro }]
+      const t = criarTrelloMemoria({ eu: { id: 'eu', username: 'a', fullName: 'A' }, quadros: [], listas: {}, cartoes: [], credencialRecusada: true }).trello
+      await expect(central.sincronizarTrello(t)).rejects.toThrow(/A sincronização do Trello falhou: O Trello recusou/)
     })
   })
 })

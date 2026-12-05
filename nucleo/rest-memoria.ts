@@ -1,6 +1,7 @@
 // Banco em memória que imita o pedaço do PostgREST usado pelo núcleo.
 // Para testes e para o modo demonstração do app: entende filtros eq., neq., lt., lte.,
-// gt., gte., in.(...), ilike.*x* e is.null, e a função classificar_item_caixa (espelho da 0003).
+// gt., gte., in.(...), ilike.*x* e is.null, order=col[.asc|.desc][.nullsfirst|.nullslast],
+// e a função classificar_item_caixa (espelho da 0005).
 import { randomUUID } from 'node:crypto'
 import type { Rest } from './supabase-rest.ts'
 
@@ -36,6 +37,29 @@ function filtrar(linhas: Linha[], params: Record<string, string>): Linha[] {
   )
 }
 
+/** order=a.desc,b → ordena como o Postgres (nulos por último no asc, primeiro no desc). */
+function ordenar(linhas: Linha[], order?: string): Linha[] {
+  if (!order) return linhas
+  const regras = order.split(',').map((p) => {
+    const [col, ...mods] = p.split('.')
+    const desc = mods.includes('desc')
+    const nulosPrimeiro = mods.includes('nullsfirst') || (desc && !mods.includes('nullslast'))
+    return { col, desc, nulosPrimeiro }
+  })
+  return [...linhas].sort((a, b) => {
+    for (const r of regras) {
+      const x = a[r.col]
+      const y = b[r.col]
+      if (x == null && y == null) continue
+      if (x == null) return r.nulosPrimeiro ? -1 : 1
+      if (y == null) return r.nulosPrimeiro ? 1 : -1
+      const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))
+      if (c) return r.desc ? -c : c
+    }
+    return 0
+  })
+}
+
 export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
   const tabelas: Record<string, Linha[]> = {}
   for (const [k, v] of Object.entries(inicial)) tabelas[k] = v.map((l) => ({ ...l }))
@@ -45,7 +69,7 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
   const rest: Rest = {
     async get(tabela, params = {}) {
       chamadas.push({ metodo: 'GET', tabela, params })
-      const linhas = filtrar(t(tabela), params)
+      const linhas = ordenar(filtrar(t(tabela), params), params.order)
       const lim = params.limit ? Number(params.limit) : undefined
       return linhas.slice(Number(params.offset ?? 0), lim ? Number(params.offset ?? 0) + lim : undefined).map((l) => ({ ...l })) as never
     },
@@ -74,7 +98,7 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
     },
   }
 
-  /** Espelho em JS de public.classificar_item_caixa (supabase/migrations/0003). */
+  /** Espelho em JS de public.classificar_item_caixa (supabase/migrations/0005). */
   function classificar({ p_item, p_destino, p_dados }: { p_item: string; p_destino: string; p_dados: Linha }) {
     const item = t('caixa_entrada').find((l) => l.id === p_item)
     if (!item) throw new Error('Item da caixa de entrada não encontrado.')
@@ -84,6 +108,7 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
       const nova = {
         id: randomUUID(), criado_em: agora, status: 'a_fazer', ...p_dados,
         origem: item.origem, origem_ref: item.origem_ref ?? null, origem_url: item.origem_url ?? null, mensagem_origem: item.texto,
+        origem_dados: item.origem_dados ?? null,
       }
       t('tarefas').push(nova)
       Object.assign(item, { status: 'aceita', tarefa_id: nova.id, decidido_em: agora })

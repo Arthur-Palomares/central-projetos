@@ -66,8 +66,8 @@ describe('rota do Conector (/api/mcp/[token])', () => {
     const nomes = (await ler(r)).result.tools.map((t: { name: string }) => t.name).sort()
     expect(nomes).toEqual([
       'atualizar_tarefa', 'classificar_item_caixa', 'criar_retorno', 'criar_tarefa', 'listar_caixa', 'listar_retornos',
-      'listar_tarefas', 'mandar_para_caixa', 'resolver_retorno', 'resumo_do_dia', 'salvar_relatorio', 'ver_metricas',
-      'ver_projeto', 'ver_relatorio',
+      'listar_tarefas', 'mandar_para_caixa', 'resolver_retorno', 'resumo_do_dia', 'salvar_relatorio', 'sincronizar_trello',
+      'ver_metricas', 'ver_projeto', 'ver_relatorio',
     ])
   })
 
@@ -79,6 +79,16 @@ describe('rota do Conector (/api/mcp/[token])', () => {
     expect(r.result.content[0].text).toMatch(/^Tarefa criada: Revisar orçamento \(teste MCP\) · Injection › Cliente A/)
     const lista = await ler(await chamar(TOKEN, 'tools/call', { name: 'listar_tarefas', arguments: { projeto: 'injection' } }))
     expect(lista.result.content[0].text).toContain('Revisar orçamento (teste MCP)')
+  })
+
+  it('sincronizar_trello (modo demonstração): cards novos entram na caixa, e a segunda vez não duplica', async () => {
+    const r1 = await ler(await chamar(TOKEN, 'tools/call', { name: 'sincronizar_trello', arguments: {} }))
+    expect(r1.result.isError).toBeFalsy()
+    expect(r1.result.content[0].text).toMatch(/^Trello sincronizado \(@arthur\.demo\): 2 sugestões novas na caixa/)
+    const r2 = await ler(await chamar(TOKEN, 'tools/call', { name: 'sincronizar_trello', arguments: {} }))
+    expect(r2.result.content[0].text).toMatch(/nada novo/)
+    const caixa = await ler(await chamar(TOKEN, 'tools/call', { name: 'listar_caixa', arguments: { projeto: 'iquattro' } }))
+    expect(caixa.result.content[0].text).toContain('Corrigir checkout no Safari')
   })
 
   it('erro de regra volta como isError com a mensagem do núcleo', async () => {

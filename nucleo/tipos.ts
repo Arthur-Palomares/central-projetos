@@ -45,6 +45,7 @@ export type Tarefa = {
   origem_ref?: string | null
   origem_url?: string | null
   mensagem_origem?: string | null
+  origem_dados?: DadosTrello | null
   pediu_id: string | null
   criado_em?: string
   atualizado_em?: string
@@ -74,6 +75,7 @@ export type ItemCaixa = {
   origem: Origem
   origem_ref?: string | null
   origem_url?: string | null
+  origem_dados?: DadosTrello | null
   status: 'nova' | 'aceita' | 'descartada'
   tarefa_id?: string | null
   retorno_id?: string | null
@@ -125,4 +127,56 @@ export type Carga = {
   aguardando: number
   retornos_abertos: number
   na_caixa: number
+}
+
+/** Último estado visto de um card do Trello (coluna origem_dados de tarefas e caixa_entrada). */
+export type DadosTrello = {
+  quadro: string
+  quadro_nome?: string
+  lista: string
+  titulo: string
+  prazo: string | null
+  fechado: boolean
+  motivo?: 'arquivado' | 'excluido' | 'concluido' | 'lista_concluida' | null
+}
+
+export const ROTULO_FECHADO: Record<NonNullable<DadosTrello['motivo']>, string> = {
+  arquivado: 'arquivado',
+  excluido: 'excluído',
+  concluido: 'marcado como feito',
+  lista_concluida: 'lista de concluído',
+}
+
+/** "fechado no Trello (arquivado)" ou null, se o card está aberto. */
+export function rotuloFechado(d: DadosTrello | null | undefined): string | null {
+  if (!d?.fechado) return null
+  return `fechado no Trello${d.motivo ? ` (${ROTULO_FECHADO[d.motivo]})` : ''}`
+}
+
+export type QuadroConfig = {
+  id: string
+  quadro_id: string
+  nome: string
+  url: string | null
+  projeto_id: string
+  cliente_id: string | null
+  so_meus: boolean
+  listas: string[] | null
+  ativo: boolean
+}
+
+export type Sincronizacao = {
+  id: string
+  fonte: string
+  inicio: string
+  fim: string | null
+  criadas: number
+  atualizadas: number
+  erro: string | null
+  detalhe?: {
+    fechadas?: number
+    avisos?: string[]
+    quadros?: { nome: string; cartoes: number; erro?: string }[]
+    usuario?: string
+  } | null
 }

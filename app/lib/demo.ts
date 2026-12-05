@@ -2,12 +2,14 @@ import 'server-only'
 import { hojeSP, segundaDaSemana, somarDias } from '@nucleo/datas.ts'
 import { criarRestMemoria } from '@nucleo/rest-memoria.ts'
 import type { Rest } from '@nucleo/supabase-rest.ts'
+import { cartaoFalso, criarTrelloMemoria } from '@nucleo/trello-memoria.ts'
+import type { Trello } from '@nucleo/trello.ts'
 
 // Modo demonstração (CENTRAL_DEMO=1, só fora de produção): dados de exemplo em memória,
 // para ver e testar as telas sem login e sem tocar na base real.
 
 type Linha = Record<string, unknown>
-const G = globalThis as unknown as { __centralDemo?: Rest }
+const G = globalThis as unknown as { __centralDemo?: Rest; __centralTrelloDemo?: Trello }
 
 function semente(): Record<string, Linha[]> {
   const h = hojeSP()
@@ -63,7 +65,43 @@ function semente(): Record<string, Linha[]> {
       { id: 'ax1', relatorio_id: 'rel1', tipo: 'html', nome: 'Relatório Cliente A (HTML)', url: 'https://exemplo.com/relatorio', storage_path: null, origem: 'automacao', criado_em: ts(-2) },
     ],
     metricas_campanha: [],
+    trello_quadros: [
+      { id: 'tq1', quadro_id: 'demo-q1', nome: 'IQuattro · Desenvolvimento', url: 'https://trello.com/b/demo1', projeto_id: P.iq, cliente_id: null, so_meus: true, listas: null, ativo: true, criado_em: ts(-3) },
+    ],
+    sincronizacoes: [],
   }
+}
+
+/** Trello falso do modo demonstração: 2 quadros, cards meus, de outra pessoa e já concluídos. */
+export function trelloDemo(): Trello {
+  if (!G.__centralTrelloDemo) {
+    const h = hojeSP()
+    const dueEm = (n: number) => `${somarDias(h, n)}T18:00:00.000Z`
+    const EU = 'demo-eu'
+    G.__centralTrelloDemo = criarTrelloMemoria({
+      eu: { id: EU, username: 'arthur.demo', fullName: 'Arthur (demo)' },
+      quadros: [
+        { id: 'demo-q1', name: 'IQuattro · Desenvolvimento', url: 'https://trello.com/b/demo1', closed: false },
+        { id: 'demo-q2', name: 'IQuattro · Marketing', url: 'https://trello.com/b/demo2', closed: false },
+      ],
+      listas: {
+        'demo-q1': [
+          { id: 'l1', name: 'A fazer', closed: false },
+          { id: 'l2', name: 'Fazendo', closed: false },
+          { id: 'l3', name: 'Concluído', closed: false },
+        ],
+        'demo-q2': [{ id: 'l4', name: 'Backlog', closed: false }],
+      },
+      cartoes: [
+        cartaoFalso({ id: 'demo-c1', name: 'Corrigir checkout no Safari', desc: 'O botão de pagar não responde no iPhone 12.\nPrint no card.', idBoard: 'demo-q1', idList: 'l1', idMembers: [EU], due: dueEm(2) }),
+        cartaoFalso({ id: 'demo-c2', name: 'Revisar textos da home', idBoard: 'demo-q1', idList: 'l2', idMembers: [EU, 'demo-flavio'] }),
+        cartaoFalso({ id: 'demo-c3', name: 'Migrar imagens para o CDN', idBoard: 'demo-q1', idList: 'l1', idMembers: ['demo-gustavo'] }),
+        cartaoFalso({ id: 'demo-c4', name: 'Ajustar favicon', idBoard: 'demo-q1', idList: 'l3', idMembers: [EU] }),
+        cartaoFalso({ id: 'demo-c5', name: 'Campanha de Natal', idBoard: 'demo-q2', idList: 'l4', idMembers: [EU] }),
+      ],
+    }).trello
+  }
+  return G.__centralTrelloDemo
 }
 
 /** Calcula v_carga_projeto como a view do banco, a partir das tabelas em memória. */
