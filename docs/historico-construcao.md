@@ -2,7 +2,7 @@
 
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
-- 2026-12-07: **Etapa 3.1 (código pronto, falta o merge).** Branch `etapa-3-1-campanhas`.
+- 2026-12-07: **Etapa 3.1 (no ar, PR #5).** Falta o teste de aceite do Arthur.
   - **Pedidos do Arthur:** período livre com comparação, árvore campanha → conjunto → anúncio, criativo com prévia do vídeo, seletor de conta no topo, 1 ano de histórico.
   - **Migração `0007`** (aplicada): `metricas_anuncio`, `criativos`, bucket privado `criativos`; `gravar_metricas` passa a exigir campanha, conjunto e anúncio em toda linha; `gravar_criativos` atualiza sem perder a cópia da miniatura.
   - **Núcleo:** `nucleo/meta.ts` transforma a resposta do Meta em linhas (janela padrão, "Not available" e `mixed` sem resultado, recusa anúncio repetido no dia). Script ganhou `gravar-meta` e `gravar-criativos`.

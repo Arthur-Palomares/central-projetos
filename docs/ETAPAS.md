@@ -89,7 +89,7 @@ Plano: [2026-12-07-etapa-3-resultados.md](superpowers/plans/2026-12-07-etapa-3-r
 
 ### Etapa 3.1: Campanhas por conjunto e anúncio 🟨
 
-Plano: [2026-12-07-etapa-3-1-campanhas.md](superpowers/plans/2026-12-07-etapa-3-1-campanhas.md), aprovado em 07/12. Código pronto na branch `etapa-3-1-campanhas`; migração `0007` já aplicada. **Falta o merge** (a rotina da manhã já pede a coleta por anúncio).
+Plano: [2026-12-07-etapa-3-1-campanhas.md](superpowers/plans/2026-12-07-etapa-3-1-campanhas.md), aprovado em 07/12. Código no ar desde 07/12 (PR #5); migração `0007` aplicada; rotina da manhã já coleta por anúncio. Falta o teste de aceite do Arthur.
 
 - **Métricas por anúncio e por dia** (`metricas_anuncio`). Conjunto, campanha e conta são somas.
 - **Tela Campanhas:** seletor de conta (uma por vez, com o projeto), período livre com 7/14/30 dias, este mês e mês passado, comparação com o período anterior ligável, árvore campanha → conjunto → anúncio.
