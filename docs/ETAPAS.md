@@ -55,6 +55,7 @@ Plano (revisado na etapa 0): [2026-12-04-etapa-1-nucleo.md](superpowers/plans/20
   - Protótipo comparado com a base: nada a migrar.
   - Falta o Arthur: conectar o GitHub na Vercel, cadastrar as duas chaves secretas, configurar o login no Supabase e adicionar o conector.
   - Depois disso, o teste de aceite.
+- **Situação em 07/12/2026:** PR #2 mesclado e publicado na Vercel. O Arthur entrou com e-mail e senha e já é o dono. Falta: Conector no claude.ai e no ambiente, e o teste de aceite.
 
 ## Etapa 2: Demandas entrando sozinhas (Trello) 🟨
 
@@ -72,8 +73,12 @@ Plano: [2026-12-05-etapa-2-trello.md](superpowers/plans/2026-12-05-etapa-2-trell
     - criar a chave e o token do Trello e cadastrá-los na Vercel;
     - escolher o quadro em Ajustes;
     - aprovar o horário da rotina da manhã.
+- **Situação em 07/12/2026:** PR #3 mesclado e publicado. Falta: chave e token do Trello na Vercel, escolher o quadro em Ajustes e o teste de aceite.
 
-## Etapa 3: Resultados (métricas e relatórios automáticos) ⬜
+## Etapa 3: Resultados (métricas e relatórios automáticos) 🟨
+
+Plano: [2026-12-07-etapa-3-resultados.md](superpowers/plans/2026-12-07-etapa-3-resultados.md), aguardando o ok do Arthur. Nesta etapa entra só a conta Meta da IQuattro, coletada pela rotina da manhã do Claude; o Google fica para depois.
+
 
 - Coleta diária de métricas Meta e Google por cliente (`contas_anuncio` → `metricas_campanha`), via cron da Vercel com tokens de API. Google via AdLoop ou API; Meta via API de marketing.
 - Tela **Campanhas** e painel de números na página do cliente (semana vs. anterior).
