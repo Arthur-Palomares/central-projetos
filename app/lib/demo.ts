@@ -78,6 +78,36 @@ function semente(): Record<string, Linha[]> {
       { id: 'tq1', quadro_id: 'demo-q1', nome: 'IQuattro · Desenvolvimento', url: 'https://trello.com/b/demo1', projeto_id: P.iq, cliente_id: null, so_meus: true, listas: null, ativo: true, criado_em: ts(-3) },
     ],
     sincronizacoes: [],
+    ...whatsappDemo(P),
+  }
+}
+
+/** WhatsApp de exemplo (números falsos): 3 conversas liberadas, 2 bloqueadas, ponte viva. */
+function whatsappDemo(P: Record<'iq' | 'dom' | 'inj' | 'leg', string>): Record<string, Linha[]> {
+  const h = (horas: number) => new Date(Date.now() - horas * 3600_000).toISOString()
+  const conv = (id: string, jid: string, nome: string, extra: Linha) => ({
+    id, jid, nome, grupo: jid.endsWith('@g.us'), liberada: false, projeto_id: null, cliente_id: null, pessoa_id: null,
+    avisar_sem_resposta: !jid.endsWith('@g.us'), ultima_em: null, ultima_de_mim: null, ultima_recebida_em: null, avisado_ate: null, ...extra,
+  })
+  const msg = (conversa_id: string, n: number, de_mim: boolean, texto: string, horas: number, autor: string | null = null, tipo = 'texto') => ({
+    id: `wm-${conversa_id}-${n}`, conversa_id, mensagem_id: `demo-${conversa_id}-${n}`, de_mim, autor, texto, tipo, enviada_em: h(horas),
+  })
+  return {
+    whatsapp_conversas: [
+      conv('wc-rice', '5500000000001@s.whatsapp.net', 'Rice', { liberada: true, projeto_id: P.leg, pessoa_id: 'pe-rice', ultima_em: h(5), ultima_de_mim: false, ultima_recebida_em: h(5) }),
+      conv('wc-edu', '5500000000002@s.whatsapp.net', 'Eduardo Dominit', { liberada: true, projeto_id: P.dom, pessoa_id: 'pe-eduardo', ultima_em: h(1), ultima_de_mim: true, ultima_recebida_em: h(2) }),
+      conv('wc-grupo', '120363000000000001@g.us', 'Tráfego iQuattro', { liberada: true, projeto_id: P.iq, ultima_em: h(3), ultima_de_mim: false, ultima_recebida_em: h(3) }),
+      conv('wc-mae', '5500000000003@s.whatsapp.net', 'Mãe', { ultima_em: h(0.5) }),
+      conv('wc-fut', '120363000000000002@g.us', 'Futebol de quinta', { ultima_em: h(8) }),
+    ],
+    mensagens_whatsapp: [
+      msg('wc-rice', 1, false, 'Arthur, consegue subir a campanha nova de remarketing até sexta?', 5, 'Rice'),
+      msg('wc-edu', 1, false, 'O relatório de ontem saiu com o filtro errado', 2, 'Eduardo'),
+      msg('wc-edu', 2, true, 'Vou ver e te aviso ainda hoje', 1),
+      msg('wc-grupo', 1, false, 'Pessoal, o pixel parou de contar lead desde ontem?', 3, 'Flávio'),
+      msg('wc-grupo', 2, false, null as unknown as string, 2.9, 'Gustavo', 'audio'),
+    ],
+    ponte_whatsapp: [{ id: true, ultimo_pulso: h(0.05), conectado: true, versao: 'demo', detalhe: null }],
   }
 }
 

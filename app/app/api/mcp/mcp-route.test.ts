@@ -65,8 +65,8 @@ describe('rota do Conector (/api/mcp/[token])', () => {
     expect(r.status).toBe(200)
     const nomes = (await ler(r)).result.tools.map((t: { name: string }) => t.name).sort()
     expect(nomes).toEqual([
-      'atualizar_tarefa', 'classificar_item_caixa', 'criar_retorno', 'criar_tarefa', 'gravar_criativos', 'gravar_metricas', 'listar_caixa',
-      'listar_contas_anuncio', 'listar_retornos', 'listar_tarefas', 'mandar_para_caixa', 'resolver_retorno', 'resumo_do_dia', 'salvar_relatorio', 'sincronizar_trello',
+      'atualizar_tarefa', 'classificar_item_caixa', 'criar_retorno', 'criar_tarefa', 'gravar_criativos', 'gravar_metricas', 'ler_whatsapp', 'listar_caixa',
+      'listar_contas_anuncio', 'listar_conversas_whatsapp', 'listar_retornos', 'listar_tarefas', 'mandar_para_caixa', 'resolver_retorno', 'resumo_do_dia', 'salvar_relatorio', 'sincronizar_trello',
       'ver_metricas', 'ver_projeto', 'ver_relatorio',
     ])
   })

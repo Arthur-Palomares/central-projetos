@@ -3,7 +3,7 @@
 // respostas curtas em pt-BR, para o Claude ler e o Arthur ler no celular.
 
 import { criarDados, ordenarTarefas, type Cadastro } from './dados.ts'
-import { fmtCurta, fmtDM, hojeSP, rotuloPrazo, somarDias } from './datas.ts'
+import { fmtCurta, fmtDataHoraSP, fmtDM, hojeSP, rotuloPrazo, somarDias } from './datas.ts'
 import { brl, falha, lerPrazo, numeroBR, plural } from './regras.ts'
 import type { Rest } from './supabase-rest.ts'
 import { normalizar } from './nomes.ts'
@@ -12,6 +12,7 @@ import { criarSincTrello, situacaoTrello } from './sinc-trello.ts'
 import { numerosRelatorio, textoRelatorio } from './textos.ts'
 import { ROTULO_STATUS, rotuloFechado, type Carga, type Relatorio, type Retorno, type Sincronizacao, type Status, type Tarefa } from './tipos.ts'
 import type { Trello } from './trello.ts'
+import { criarWhatsapp, MINUTOS_PONTE_CAIDA, textoMensagem } from './whatsapp.ts'
 
 export { STATUS, ROTULO_STATUS } from './tipos.ts'
 export type { Status } from './tipos.ts'
@@ -56,6 +57,16 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
   }
 
   const m = criarMetricas(rest, agora)
+  const w = criarWhatsapp(rest, agora)
+
+  /** Uma linha sobre a ponte do WhatsApp; null enquanto ela não foi instalada. */
+  async function linhaWhatsapp(): Promise<string | null> {
+    const s = await w.situacao()
+    if (s.nunca) return null
+    if (s.caida) return `WhatsApp: ATENÇÃO, a ponte está sem sinal desde ${fmtDataHoraSP(s.ultimoPulso!)} (mais de ${MINUTOS_PONTE_CAIDA} min). Confira a VM em Ajustes → WhatsApp.`
+    if (s.desconectada) return 'WhatsApp: ATENÇÃO, a ponte está no ar mas desconectada do WhatsApp. Leia o QR de novo (Ajustes → WhatsApp).'
+    return 'WhatsApp: ponte conectada.'
+  }
 
   /** Uma linha por conta de anúncio ativa, para o resumo do dia. */
   async function linhasMetricas(): Promise<string[]> {
@@ -147,6 +158,7 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
         rest.get('caixa_entrada', { select: 'id', status: 'eq.nova', projeto_id: 'is.null' }),
         linhaTrello().catch(() => null),
       ])
+      const zap = await linhaWhatsapp().catch(() => null)
       const anuncios = await linhasMetricas().catch(() => [] as string[])
       carga.sort((a, b) => a.ordem - b.ordem)
       const L = [`Resumo de ${fmtCurta(h)} (hoje em São Paulo)`, '', 'Tarefas abertas por projeto:']
@@ -166,6 +178,7 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
       L.push(`Total: ${plural(tot('abertas'), 'aberta', 'abertas')}, ${plural(tot('atrasadas'), 'atrasada', 'atrasadas')}, ${tot('vencem_hoje')} vencendo hoje.`)
       if (caixaSemProjeto.length) L.push(`Caixa de entrada sem projeto: ${caixaSemProjeto.length}.`)
       if (trello) L.push(trello)
+      if (zap) L.push(zap)
       L.push(...anuncios)
 
       const atrasadas = ordenarTarefas(urgentes.filter((t) => t.prazo! < h))
@@ -288,9 +301,49 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
       return L.join('\n')
     },
 
+    /** Mensagens do WhatsApp das conversas liberadas, por projeto ou conversa (só leitura). */
+    async lerWhatsapp(f: { projeto?: string; conversa?: string; desde?: string }): Promise<string> {
+      if (!f.projeto && !f.conversa) falha('Diga o projeto ou a conversa. O WhatsApp é lido sempre por projeto, para não misturar.')
+      const desde = f.desde ? lerPrazo(f.desde) : somarDias(hoje(), -1)
+      const lista = await w.mensagens({ projeto: f.projeto, conversa: f.conversa, desde })
+      const zap = await linhaWhatsapp().catch(() => null)
+      if (!lista.length) return [`Nenhuma mensagem desde ${fmtCurta(desde)} nas conversas liberadas${f.projeto ? ' desse projeto' : ''}.`, zap].filter(Boolean).join('\n')
+      const cad = await d.cadastro()
+      const L = [`WhatsApp desde ${fmtCurta(desde)} (${plural(lista.length, 'mensagem', 'mensagens')}, só leitura):`]
+      let atual = ''
+      for (const x of lista) {
+        if (x.conversa_id !== atual) {
+          atual = x.conversa_id
+          const pessoa = cad.nomePessoa(x.pessoa_id)
+          L.push('', `## ${x.conversa}${x.grupo ? ' (grupo)' : ''} · ${cad.alvo({ projeto_id: x.projeto_id, cliente_id: x.cliente_id })}${pessoa && !x.grupo ? ` · ${pessoa}` : ''}`)
+        }
+        const quem = x.de_mim ? 'Arthur' : x.autor || (x.grupo ? 'alguém' : x.conversa)
+        L.push(`- ${fmtDataHoraSP(x.enviada_em)} · ${quem}: ${textoMensagem(x).replace(/\s+/g, ' ').slice(0, 1000)} (ref: wa:${x.id})`)
+      }
+      L.push('', 'Para virar sugestão: mandar_para_caixa com origem "whatsapp", o projeto da conversa e origem_ref igual à ref da mensagem. Nunca responda ninguém.')
+      if (zap) L.push(zap)
+      return L.join('\n')
+    },
+
+    /** Conversas que a ponte vê, liberadas primeiro. */
+    async conversasWhatsapp(): Promise<string> {
+      const [lista, cad] = await Promise.all([w.conversas(), d.cadastro()])
+      if (!lista.length) return 'Nenhuma conversa ainda: a ponte do WhatsApp não mandou a lista (veja Ajustes → WhatsApp).'
+      const lib = lista.filter((c) => c.liberada)
+      const L = [`Conversas do WhatsApp: ${lib.length} liberada${lib.length === 1 ? '' : 's'} de ${lista.length}.`]
+      for (const c of lib) {
+        const pessoa = cad.nomePessoa(c.pessoa_id)
+        L.push(`- ${c.nome ?? 'sem nome'}${c.grupo ? ' (grupo)' : ''} · ${cad.alvo({ projeto_id: c.projeto_id!, cliente_id: c.cliente_id })}${pessoa ? ` · ${pessoa}` : ''}${c.avisar_sem_resposta ? '' : ' · sem aviso de resposta'} (id: ${c.id})`)
+      }
+      const outras = lista.filter((c) => !c.liberada).slice(0, 30)
+      if (outras.length) L.push('', 'Não liberadas (o conteúdo não entra na Central):', ...outras.map((c) => `- ${c.nome ?? 'sem nome'}${c.grupo ? ' (grupo)' : ''} (id: ${c.id})`))
+      return L.join('\n')
+    },
+
     /** Sugestão ou captura do Claude: vai para a caixa e só vira tarefa quando o Arthur aceitar. */
-    async mandarParaCaixa(i: { texto?: string; projeto?: string; cliente?: string; pessoa?: string; origem?: string }): Promise<string> {
+    async mandarParaCaixa(i: { texto?: string; projeto?: string; cliente?: string; pessoa?: string; origem?: string; origem_ref?: string }): Promise<string> {
       const x = await d.capturar({ ...i, origem: i.origem || 'claude' })
+      if (x.repetido) return `Já estava na caixa de entrada (id: ${x.id}, ${x.status}). Nada mudou.`
       const cad = await d.cadastro()
       const onde = x.projeto_id ? cad.alvo({ projeto_id: x.projeto_id, cliente_id: x.cliente_id }) : 'sem projeto'
       const pessoa = cad.nomePessoa(x.pessoa_id)

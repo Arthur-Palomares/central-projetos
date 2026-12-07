@@ -27,18 +27,26 @@ Desde a etapa 3.1 a coleta é **por anúncio e por dia**. Conjunto, campanha e c
 - **Instagram:** o conector não dá o link do Instagram de mídia de anúncio (só dos posts da própria conta). Por isso o botão abre o vídeo no Facebook.
 - Se o Meta falhar, a rotina **segue** com o resumo e diz em uma linha que os números não foram atualizados.
 
+## WhatsApp (etapa 4)
+Só leitura. Lê as conversas liberadas e **nunca responde ninguém**.
+- Para cada projeto: `npx tsx scripts/central whatsapp --projeto <id> --desde <ontem>` (ou `ler_whatsapp`). Cada linha traz uma referência `wa:<id>`.
+- **Pedido** (alguém pedindo algo ao Arthur) e **prometido** (o Arthur prometeu algo: "vou ver e te aviso", "amanhã te mando") vão para a caixa: `npx tsx scripts/central mandar-caixa --texto "<pedido curto> — \"<trecho>\"" --projeto <id> [--cliente ...] [--pessoa ...] --origem whatsapp --ref wa:<id>`. Mandar de novo a mesma referência não duplica.
+- **Sem resposta** não precisa da rotina: a ponte cria o retorno sozinha depois de 4 horas.
+- Se o comando `whatsapp` não existir ou falhar, anote em uma linha e siga.
+
 ## O texto da rotina
 
 ```
-Rotina da manhã da Central (repositório central-projetos). No Meta, só leia. Na Central, grave só métricas e criativos: não aceite, não crie e não altere tarefas, e não mande mensagem para ninguém. Nunca crie, ative, pause ou altere anúncio.
+Rotina da manhã da Central (repositório central-projetos). No Meta, só leia. Na Central, grave só métricas, criativos e sugestões na caixa: não aceite, não crie e não altere tarefas, e não mande mensagem para ninguém. Nunca crie, ative, pause ou altere anúncio.
 
 1. Leia o CLAUDE.md e o docs/rotina-manha.md.
 2. Números do Meta: liste as contas de anúncio ativas (npx tsx scripts/central contas). Para cada conta Meta, leia no conector do Meta Ads os anúncios por dia (level ad, time_increment "1", campos id, name, campaign_id, campaign_name, adset_id, adset_name, effective_status, amount_spent, results, impressions, clicks, creative_id), todas as páginas, do dia seguinte ao último com números (no máximo 30 dias para trás; sempre regrave pelo menos os últimos 3 dias) até ontem. Salve cada resposta em arquivo e grave com: npx tsx scripts/central gravar-meta --conta <id> --de <início> --ate <ontem> <arquivos>. Não copie números à mão. Depois, para os anúncios que apareceram no período, leia os criativos (ads_get_creatives e, se for vídeo, ads_get_ad_videos com picture e permalink_url) e grave com npx tsx scripts/central gravar-criativos --arquivo, no formato do docs/rotina-manha.md. Se o conector do Meta não estiver disponível, ou a leitura ou a gravação falhar, anote o erro e siga.
+2b. WhatsApp (só leitura, nunca responda ninguém): para cada projeto, rode npx tsx scripts/central whatsapp --projeto <id> --desde <ontem>. Pedidos feitos ao Arthur e promessas do Arthur ("vou ver e te aviso") vão para a caixa com npx tsx scripts/central mandar-caixa --texto "<pedido curto> — \"<trecho>\"" --projeto <id> --origem whatsapp --ref wa:<id da linha>. Se o comando não existir ou falhar, anote e siga.
 3. Pegue os dados pelo Conector da Central (resumo_do_dia, listar_caixa, listar_retornos). Se o servidor "central" não estiver disponível, use o script: npx tsx scripts/central resumo, depois caixa, depois retornos. Se os dois falharem, diga exatamente o erro e pare.
 4. Escreva em português, curto, para ler no celular:
    - Hoje: atrasadas e as que vencem hoje, por projeto (no máximo 8 linhas).
    - Anúncios: uma linha por cliente com conta ativa: ontem e os últimos 7 dias (investimento, resultado principal, custo por resultado e a variação contra os 7 anteriores), usando ver_metricas ou o script metricas. Se a coleta falhou, diga em uma linha.
-   - Retornos: quem está esperando resposta há mais tempo (no máximo 3).
+   - Retornos: quem está esperando resposta há mais tempo (no máximo 3), incluindo os "sem resposta" do WhatsApp. Se o resumo disser que a ponte do WhatsApp caiu, diga em uma linha o que fazer.
    - Sugestões na caixa, agrupadas por projeto e cliente. Junte as repetidas ou da mesma entrega. Para cada grupo, proponha um título curto e um prazo (use o prazo do card do Trello quando houver). As marcadas "fechado no Trello" vão como "provavelmente descartar".
    - Trello: se o resumo mostrar ATENÇÃO, diga em uma linha o que fazer (app → Ajustes → Trello).
 5. Nunca misture clientes de projetos diferentes no mesmo grupo.

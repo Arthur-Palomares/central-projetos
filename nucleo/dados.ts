@@ -394,15 +394,25 @@ export function criarDados(rest: Rest, agora: () => Date = () => new Date()) {
     },
 
     /** Captura rápida: texto (digitado ou ditado) vai para a caixa, com projeto e pessoa opcionais. */
-    async capturar(i: { texto?: string; projeto?: string | null; cliente?: string | null; pessoa?: string | null; origem?: string }): Promise<ItemCaixa> {
+    async capturar(i: {
+      texto?: string; projeto?: string | null; cliente?: string | null; pessoa?: string | null; origem?: string
+      /** Referência da origem (ex.: id da mensagem do WhatsApp): a mesma não entra duas vezes. */
+      origem_ref?: string | null
+    }): Promise<ItemCaixa & { repetido?: boolean }> {
       const texto = lerTitulo(i.texto, 'Texto', 5000)
       const origem = lerOrigem(i.origem, 'manual')
+      const origem_ref = i.origem_ref?.trim().slice(0, 200) || null
+      if (origem_ref) {
+        const [ja] = await rest.get<ItemCaixa>('caixa_entrada', { select: '*', origem: `eq.${origem}`, origem_ref: `eq.${origem_ref}` })
+        if (ja) return { ...ja, repetido: true }
+      }
       const cad = await cadastro()
       const p = i.projeto ? cad.projeto(i.projeto) : null
       const c = p ? cad.clienteOuGeral(i.cliente, p) : null
       const pessoa_id = i.pessoa?.trim() && p ? await cad.pessoa(i.pessoa, p) : null
       return rest.post<ItemCaixa>('caixa_entrada', {
         texto, projeto_id: p?.id ?? null, cliente_id: c?.id ?? null, pessoa_id, origem, status: 'nova',
+        ...(origem_ref ? { origem_ref } : {}),
       })
     },
 

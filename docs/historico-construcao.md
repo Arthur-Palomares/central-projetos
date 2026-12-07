@@ -2,6 +2,15 @@
 
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
+- 2026-12-07: **Etapa 4 (código pronto, falta instalar a ponte).** Branch `etapa-4-whatsapp`.
+  - **Decisões do Arthur:** só leitura, número pessoal, 4 contatos e o grupo "Tráfego iQuattro" (os números ficam só no Supabase); sem resposta = 4 horas contando noite e fim de semana; projeto de cada conversa confirmado pelo nome depois do QR; texto guardado 90 dias.
+  - **Ponte:** bridge em Go do `verygoodplugins/whatsapp-mcp` (commit fixo, webhook e mídia desligados, sem o servidor MCP que envia) + `ponte.py` (Python sem dependências) que lê o SQLite do bridge só para leitura e entrega à Vercel com token próprio. A VM não tem a chave do Supabase. Instalação num comando: `app/public/ponte/instalar.sh`. Ver [ponte-whatsapp.md](ponte-whatsapp.md).
+  - **Migração `0008`** (aplicada): `whatsapp_conversas` (lista permitida, projeto, cliente, pessoa), `mensagens_whatsapp`, `ponte_whatsapp`; `retornos` ganha `conversa_id` e `automatico`.
+  - **Núcleo:** `nucleo/whatsapp.ts` (conversas, recebimento sem duplicar, descarte de não liberada, sem resposta automático que se resolve sozinho, guarda de 90 dias, situação da ponte). Caixa não aceita a mesma referência duas vezes.
+  - **Conector e script:** `ler_whatsapp`, `listar_conversas_whatsapp`; comandos `whatsapp`, `conversas-whatsapp`, `mandar-caixa`. O resumo do dia mostra a ponte.
+  - **App:** Ajustes → WhatsApp (situação da ponte, liberar conversas, projeto, cliente, pessoa, aviso de sem resposta); aviso no Hoje se a ponte cair.
+  - **Testes:** 170 na raiz, 40 no app, 6 da ponte (`python3 -m unittest discover -s ponte`); ponte testada de ponta a ponta contra o app em modo demonstração.
+
 - 2026-12-07: **Etapa 3.1 (no ar, PR #5).** Falta o teste de aceite do Arthur.
   - **Pedidos do Arthur:** período livre com comparação, árvore campanha → conjunto → anúncio, criativo com prévia do vídeo, seletor de conta no topo, 1 ano de histórico.
   - **Migração `0007`** (aplicada): `metricas_anuncio`, `criativos`, bucket privado `criativos`; `gravar_metricas` passa a exigir campanha, conjunto e anúncio em toda linha; `gravar_criativos` atualiza sem perder a cópia da miniatura.
