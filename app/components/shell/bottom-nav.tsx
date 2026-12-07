@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { FileText, FolderKanban, Inbox, Reply, Sun } from 'lucide-react'
+import { BarChart3, FileText, FolderKanban, Inbox, Reply, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ativo } from './nav-link'
 
@@ -11,6 +11,7 @@ const ITENS = [
   { href: '/projetos', rotulo: 'Projetos', Icone: FolderKanban },
   { href: '/caixa', rotulo: 'Caixa', Icone: Inbox },
   { href: '/retornos', rotulo: 'Retornos', Icone: Reply },
+  { href: '/campanhas', rotulo: 'Campanhas', Icone: BarChart3 },
   { href: '/relatorios', rotulo: 'Relatórios', Icone: FileText },
 ]
 
@@ -18,13 +19,13 @@ export function BottomNav({ contadores }: { contadores: { caixa: number; retorno
   const caminho = usePathname()
   return (
     <nav aria-label="Navegação principal"
-      className="md:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-side pb-[env(safe-area-inset-bottom)]">
+      className="md:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-side pb-[env(safe-area-inset-bottom)]">
       {ITENS.map(({ href, rotulo, Icone }) => {
         const on = ativo(caminho, href) || (href === '/projetos' && caminho.startsWith('/p/'))
         const n = href === '/caixa' ? contadores.caixa : href === '/retornos' ? contadores.retornos : 0
         return (
           <Link key={href} href={href} aria-current={on ? 'page' : undefined}
-            className={cn('relative flex flex-col items-center justify-center gap-0.5 min-h-14 text-[11px] text-mut', on && 'text-pri font-semibold')}>
+            className={cn('relative flex flex-col items-center justify-center gap-0.5 min-h-14 text-[10.5px] text-mut', on && 'text-pri font-semibold')}>
             <Icone className="size-5" aria-hidden />
             {rotulo}
             {n > 0 && (

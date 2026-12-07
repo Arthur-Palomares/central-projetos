@@ -7,7 +7,7 @@
 import { revalidatePath } from 'next/cache'
 import type { CamposRelatorio, MudancaTarefa, NovaTarefa } from '@nucleo/dados.ts'
 import { criarSincTrello } from '@nucleo/sinc-trello.ts'
-import { dados, ehDono, exigirSessao } from '@/lib/sessao'
+import { dados, ehDono, exigirSessao, metricas } from '@/lib/sessao'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { trelloDoApp } from '@/lib/trello'
 
@@ -174,4 +174,11 @@ export async function removerQuadroTrello(id: string) {
     const s = await exigirDono()
     await criarSincTrello(s.rest).removerQuadro(id)
   })
+}
+
+// ------------------------------------------------------------- contas de anúncio (etapa 3)
+
+/** Muda só a regra da conta na Central (resultado principal, rótulo, ativa). Nada muda no Meta. */
+export async function salvarContaAnuncio(id: string, m: { resultado_principal?: string[]; rotulo_resultado?: string; ativo?: boolean }) {
+  return executar(async () => { await (await metricas()).salvarConta(id, m) })
 }

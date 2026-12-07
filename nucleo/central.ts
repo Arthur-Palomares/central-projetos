@@ -6,7 +6,7 @@ import { criarDados, ordenarTarefas, type Cadastro } from './dados.ts'
 import { fmtCurta, fmtDM, hojeSP, rotuloPrazo, somarDias } from './datas.ts'
 import { brl, falha, lerPrazo, numeroBR, plural } from './regras.ts'
 import type { Rest } from './supabase-rest.ts'
-import { criarMetricas, nomeConta, rotuloTipo, type EntradaMetrica, type ResumoMetricas, type Totais } from './metricas.ts'
+import { criarMetricas, nomeConta, rotuloStatus, rotuloTipo, singular, type EntradaMetrica, type ResumoMetricas, type Totais } from './metricas.ts'
 import { criarSincTrello, situacaoTrello } from './sinc-trello.ts'
 import { numerosRelatorio, textoRelatorio } from './textos.ts'
 import { ROTULO_STATUS, rotuloFechado, type Carga, type Relatorio, type Retorno, type Sincronizacao, type Status, type Tarefa } from './tipos.ts'
@@ -65,10 +65,6 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     })
   }
 
-  function singular(rotulo: string) {
-    return rotulo.endsWith('s') ? rotulo.slice(0, -1) : rotulo
-  }
-
   function textoTotais(t: Totais, rotulo: string) {
     const res = `${numeroBR(t.resultados)} ${t.resultados === 1 ? singular(rotulo) : rotulo}`
     return `${brl(t.investimento)} investidos · ${res} · ${t.cpr == null ? `sem ${singular(rotulo)}` : `${brl(t.cpr)} por ${singular(rotulo)}`}`
@@ -97,7 +93,7 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     if (r.campanhas.length) {
       L.push('', 'Campanhas no período:')
       for (const c of r.campanhas.slice(0, 8)) {
-        const st = c.status ? ` [${c.status === 'ACTIVE' ? 'ativa' : c.status === 'PAUSED' ? 'pausada' : c.status.toLowerCase()}]` : ''
+        const st = c.status ? ` [${rotuloStatus(c.status)}]` : ''
         let res: string
         if (c.principal) {
           res = `${numeroBR(c.resultados)} ${c.resultados === 1 ? singular(r.rotulo) : r.rotulo}${c.cpr != null ? ` · ${brl(c.cpr)} por ${singular(r.rotulo)}` : ''}`

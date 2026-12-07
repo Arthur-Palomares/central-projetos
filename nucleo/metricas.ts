@@ -286,6 +286,17 @@ export function situacaoConta(conta: ContaAnuncio, hoje: string): SituacaoConta 
   return { conta, nunca: false, velha: dias > 2, dias }
 }
 
+/** "leads" → "lead" (para "1 lead", "custo por lead"). */
+export function singular(rotulo: string): string {
+  return rotulo.endsWith('s') ? rotulo.slice(0, -1) : rotulo
+}
+
+/** Status de campanha do Meta em português. */
+export function rotuloStatus(s: string | null): string | null {
+  if (!s) return null
+  return ({ ACTIVE: 'ativa', PAUSED: 'pausada', ARCHIVED: 'arquivada', DELETED: 'apagada', CAMPAIGN_PAUSED: 'pausada', ADSET_PAUSED: 'pausada' } as Record<string, string>)[s] ?? s.toLowerCase()
+}
+
 export function nomeConta(c: Pick<ContaAnuncio, 'nome' | 'conta_id'>): string {
   return c.nome || c.conta_id
 }

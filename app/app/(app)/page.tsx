@@ -11,7 +11,8 @@ import { Kpi } from '@/components/ui/kpi'
 import { Sigla } from '@/components/ui/sigla'
 import { leve } from '@/lib/cadastro'
 import { AvisoTrello } from '@/components/trello/situacao'
-import { dados, exigirSessao } from '@/lib/sessao'
+import { AvisoAnuncios } from '@/components/campanhas/aviso'
+import { dados, exigirSessao, metricas } from '@/lib/sessao'
 import { comParams } from '@/lib/url'
 
 export const metadata: Metadata = { title: 'Hoje' }
@@ -22,7 +23,10 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<Bus
   const q = await searchParams
   const d = await dados()
   const sinc = criarSincTrello((await exigirSessao()).rest)
-  const [painel, quadros, ultima] = await Promise.all([d.painel(), sinc.quadros().catch(() => []), sinc.ultima().catch(() => null)])
+  const m = await metricas()
+  const [painel, quadros, ultima, anuncios] = await Promise.all([
+    d.painel(), sinc.quadros().catch(() => []), sinc.ultima().catch(() => null), m.situacao().catch(() => []),
+  ])
   const trello = situacaoTrello(ultima, quadros.some((q) => q.ativo))
   const { cadastro: cad, hoje, carga } = painel
   const filtro = q.p ? cad.projetos.find((p) => p.slug === q.p) : undefined
@@ -60,6 +64,7 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<Bus
       </div>
 
       <AvisoTrello s={trello} />
+      <AvisoAnuncios situacoes={anuncios} />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mt-5">
         <Kpi rotulo="Abertas" valor={soma('abertas')} />
