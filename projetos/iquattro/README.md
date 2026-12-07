@@ -17,6 +17,11 @@ As demandas chegam por cards no Trello. A sincronização é só leitura: conclu
 
 O Arthur é **guest (convidado)** no board da IQuattro. Isso basta para a API: o token dele lê os cards dos boards em que foi convidado. A chave da API sai de um Power-Up criado num workspace pessoal dele. Se ele for removido do board, a sincronização para e o app deve avisar.
 
+## Anúncios
+
+- Meta: conta **CA - iQuattro Main** (BM IQuattro Sistemas). É a única conta de anúncio na Central por enquanto (07/12/2026).
+- Google: nenhuma conta informada.
+
 ## Clientes
 - (preencher)
 
