@@ -98,12 +98,14 @@ Plano: [2026-12-07-etapa-3-1-campanhas.md](superpowers/plans/2026-12-07-etapa-3-
 - **Coleta:** `gravar-meta` lê os arquivos do Meta direto, sem copiar números à mão. Ver [rotina-manha.md](rotina-manha.md).
 - **Teste de aceite:** abrir Campanhas, trocar período, comparar, abrir uma campanha até o anúncio e ver o criativo; os totais batem com o Gerenciador de Anúncios.
 
-## Etapa 4: WhatsApp (só leitura) ⬜
+## Etapa 4: WhatsApp (só leitura) 🟨 código pronto, falta instalar a ponte
+
+- Plano: [2026-12-07-etapa-4-whatsapp.md](superpowers/plans/2026-12-07-etapa-4-whatsapp.md). Instalação: [ponte-whatsapp.md](ponte-whatsapp.md).
 
 - Ponte `whatsapp-mcp` numa VM grátis do Google Cloud. Só as conversas da lista permitida vão para a base.
 - Mensagens viram sugestões de tarefa; retornos "sem resposta" e "prometido" detectados.
 - Alerta no app se a ponte cair.
-- **Teste de aceite:** um pedido do Rice no WhatsApp aparece como sugestão na Legion, e a Central avisa quando o Eduardo está sem resposta há mais de X horas.
+- **Teste de aceite:** um pedido do Rice no WhatsApp aparece como sugestão na Legion, e a Central avisa quando o Eduardo está sem resposta há mais de 4 horas (noite e fim de semana contam). Conversa não liberada não aparece em lugar nenhum; ponte desligada gera aviso no Hoje em até 30 minutos.
 
 ## Etapa 5: Claude agindo nos anúncios ⬜
 

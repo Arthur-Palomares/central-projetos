@@ -1,6 +1,6 @@
 # Etapa 4: WhatsApp (só leitura)
 
-*Plano de 07/12/2026. Aguardando o ok do Arthur.*
+*Plano de 07/12/2026. Aprovado em 07/12, com as respostas abaixo.*
 
 ## O que o Arthur decidiu
 - Topa o risco do caminho não oficial, **só leitura**.
@@ -10,23 +10,7 @@
 
 ## Como a ponte funciona
 
-```
-Celular (WhatsApp pessoal)
-   │  aparelho conectado (QR)
-   ▼
-VM grátis do Google Cloud (e2-micro, us-central1)
-   ├─ whatsapp-bridge (verygoodplugins/whatsapp-mcp, só a parte em Go)
-   │     guarda tudo num SQLite local, sem sair da VM
-   │     webhook ──► 127.0.0.1:8769
-   └─ ponte da Central (código deste repositório, pasta ponte/)
-         recebe o webhook, manda para a Vercel só texto e dados básicos
-         pulso a cada 5 min
-   ▼
-Vercel: /api/whatsapp (token próprio da ponte)
-   confere a lista permitida no Supabase e grava só as conversas liberadas
-   ▼
-Supabase ──► app (Ajustes → WhatsApp, Hoje, Retornos) e Claude (Conector e rotina da manhã)
-```
+Desenho final em [docs/ponte-whatsapp.md](../../ponte-whatsapp.md). Mudança em relação à primeira versão deste plano: o webhook do bridge não manda nome do contato, não tenta de novo se falhar e não dispara no histórico. Por isso **o webhook fica desligado** e a ponte (Python, sem dependências, `app/public/ponte/ponte.py`) **lê o SQLite do bridge só para leitura**, a cada minuto. Os arquivos de instalação ficam em `app/public/ponte/` porque a VM não acessa o repositório privado.
 
 ## Decisões
 1. **Só leitura de verdade:**
@@ -47,36 +31,36 @@ Supabase ──► app (Ajustes → WhatsApp, Hoje, Retornos) e Claude (Conector
 ## Tarefas (testes primeiro)
 
 ### T1. Base (migração 0008)
-- [ ] `whatsapp_conversas`: id do chat, nome, grupo ou contato, liberada (sim/não), projeto, cliente, pessoa, última mensagem.
-- [ ] `mensagens_whatsapp`: id da mensagem, conversa, de mim (sim/não), autor (nome), texto, tipo, enviada em. Única por id: receber de novo não duplica.
-- [ ] `ponte_status`: último pulso, conectada ao WhatsApp (sim/não), versão.
-- [ ] Mesma regra das outras tabelas: cliente de um projeto não entra em conversa de outro.
-- [ ] Limpeza automática das mensagens com mais de 90 dias.
+- [x] `whatsapp_conversas`: id do chat, nome, grupo ou contato, liberada (sim/não), projeto, cliente, pessoa, última mensagem.
+- [x] `mensagens_whatsapp`: id da mensagem, conversa, de mim (sim/não), autor (nome), texto, tipo, enviada em. Única por id: receber de novo não duplica.
+- [x] `ponte_whatsapp`: último pulso, conectada ao WhatsApp (sim/não), versão.
+- [x] Mesma regra das outras tabelas: cliente de um projeto não entra em conversa de outro.
+- [x] Limpeza automática das mensagens com mais de 90 dias.
 
 ### T2. Recebimento na Vercel
-- [ ] `POST /api/whatsapp`: confere o token da ponte, descarta conversa não liberada, grava sem duplicar.
-- [ ] `POST /api/whatsapp/conversas`: atualiza a lista de conversas (só nome e id).
-- [ ] `POST /api/whatsapp/pulso`: registra que a ponte está viva e conectada.
-- [ ] Testes com mensagens de exemplo (contato, grupo, minha, mídia, repetida, não liberada).
+- [x] `POST /api/whatsapp`: confere o token da ponte, descarta conversa não liberada, grava sem duplicar.
+- [x] `POST /api/whatsapp/conversas`: atualiza a lista de conversas (só nome e id).
+- [x] `POST /api/whatsapp/pulso`: registra que a ponte está viva e conectada.
+- [x] Testes com mensagens de exemplo (contato, grupo, minha, mídia, repetida, não liberada).
 
 ### T3. Retornos automáticos
-- [ ] **Sem resposta:** a última mensagem da conversa é de outra pessoa e passou de X horas (proposta: **4 horas**, ajustável). Vira retorno "sem resposta" e some sozinho quando você responde.
-- [ ] **Prometido** ("vou ver e te aviso", "amanhã te mando"): detectado pela rotina da manhã. Vai para a **caixa** como sugestão de retorno, com prazo; você aceita ou descarta.
+- [x] **Sem resposta:** a última mensagem da conversa é de outra pessoa e passou de X horas (proposta: **4 horas**, ajustável). Vira retorno "sem resposta" e some sozinho quando você responde.
+- [x] **Prometido** ("vou ver e te aviso", "amanhã te mando"): detectado pela rotina da manhã. Vai para a **caixa** como sugestão de retorno, com prazo; você aceita ou descarta.
 
 ### T4. Conector, script e rotina da manhã
-- [ ] Ferramenta `ler_whatsapp` (por projeto, conversa ou pessoa, desde uma data) e comando `whatsapp` no script.
-- [ ] Rotina da manhã: lê as mensagens novas e manda pedidos para a caixa (`origem: whatsapp`), com o link da conversa e quem pediu. Nunca responde ninguém.
-- [ ] O resumo do dia mostra "sem resposta" e se a ponte caiu.
+- [x] Ferramenta `ler_whatsapp` (por projeto ou conversa, desde uma data) e comando `whatsapp` no script.
+- [x] Rotina da manhã: lê as mensagens novas e manda pedidos para a caixa (`origem: whatsapp`), com o link da conversa e quem pediu. Nunca responde ninguém.
+- [x] O resumo do dia mostra "sem resposta" e se a ponte caiu.
 
 ### T5. App
-- [ ] **Ajustes → WhatsApp:** situação da ponte, lista de conversas com liberar/bloquear, projeto, cliente e pessoa.
-- [ ] **Aviso no Hoje** quando a ponte fica mais de 30 minutos sem pulso ou desconectada, com o que fazer.
-- [ ] Sugestões da caixa com origem WhatsApp mostram o trecho da mensagem.
+- [x] **Ajustes → WhatsApp:** situação da ponte, lista de conversas com liberar/bloquear, projeto, cliente e pessoa.
+- [x] **Aviso no Hoje** quando a ponte fica mais de 30 minutos sem pulso ou desconectada, com o que fazer.
+- [x] Sugestões da caixa com origem WhatsApp mostram o trecho da mensagem (vai no texto da sugestão, com a referência `wa:<id>`; repetida não entra de novo).
 
 ### T6. VM e instalação
-- [ ] Script `ponte/instalar.sh`: instala Go e Node, compila o bridge na versão fixa, instala a ponte, cria os serviços (systemd) que reiniciam sozinhos e 1 GB de swap.
-- [ ] Passo a passo para o Arthur criar a VM e colar um comando só.
-- [ ] Teste de quanto de memória o bridge usa na e2-micro (1 GB).
+- [x] Script `app/public/ponte/instalar.sh`: instala Go e Python, compila o bridge na versão fixa, instala a ponte, cria os serviços (systemd) que reiniciam sozinhos e 2 GB de swap.
+- [x] Passo a passo para o Arthur criar a VM e colar um comando só ([docs/ponte-whatsapp.md](../../ponte-whatsapp.md)).
+- [ ] Teste de quanto de memória o bridge usa na e2-micro (1 GB): conferir com `central-status` depois da instalação.
 
 ## O que só o Arthur faz
 1. Criar a VM, com o passo a passo que eu mando (5 minutos).
@@ -97,7 +81,7 @@ Supabase ──► app (Ajustes → WhatsApp, Hoje, Retornos) e Claude (Conector
 - Mensagem de conversa não liberada não aparece em lugar nenhum da Central.
 - Desligar a ponte gera o aviso no Hoje em até 30 minutos.
 
-## Perguntas para o Arthur
-1. **Sem resposta:** 4 horas está bom? Conta fim de semana e noite, ou só horário comercial?
-2. **Dos 4 contatos:** a ponte vai mostrar os nomes. Confirmo com você de qual projeto é cada um depois que você ler o QR. Pode ser assim?
-3. **Guarda de 90 dias** para o texto das mensagens: ok?
+## Respostas do Arthur (07/12)
+1. **Sem resposta:** 4 horas, contando noite e fim de semana.
+2. **Contatos:** confirmar o projeto de cada um depois de ler o QR, pelos nomes que a ponte mostrar.
+3. **Guarda:** 90 dias para o texto das mensagens.

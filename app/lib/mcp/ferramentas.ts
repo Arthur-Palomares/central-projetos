@@ -33,7 +33,7 @@ export const INSTRUCOES = [
   'Demanda detectada automaticamente (Trello, WhatsApp, reunião) vai para a caixa com mandar_para_caixa; só crie tarefa direto quando o Arthur pedir.',
   'Os cards do Trello da IQuattro entram sozinhos na caixa (sincronização diária ou sincronizar_trello); não os mande de novo com mandar_para_caixa.',
   'Métricas de anúncio: ver_metricas lê; só a rotina da manhã grava (gravar_metricas). Nunca crie, ative ou altere anúncio a partir daqui.',
-  'Nada aqui envia mensagem a cliente: relatórios ficam em rascunho até o Arthur revisar e enviar.',
+  'Nada aqui envia mensagem a cliente: relatórios ficam em rascunho até o Arthur revisar e enviar. O WhatsApp é só leitura (ler_whatsapp), sempre por projeto.',
   'Datas em AAAA-MM-DD no fuso de São Paulo. Use os ids que as listas devolvem para atualizar.',
 ].join('\n')
 
@@ -124,8 +124,25 @@ export const FERRAMENTAS: Ferramenta[] = [
       cliente: cliente.optional(),
       pessoa: z.string().optional().describe('Quem pediu'),
       origem: z.enum(['claude', 'trello', 'whatsapp', 'reuniao', 'audio', 'manual']).optional().describe('De onde veio. Padrão: claude'),
+      origem_ref: z.string().optional().describe('Referência da origem, como a ref "wa:..." de uma mensagem do WhatsApp. A mesma ref não entra duas vezes'),
     }),
     executar: (c, a) => c.mandarParaCaixa(a),
+  }),
+  def({
+    nome: 'ler_whatsapp', titulo: 'Ler o WhatsApp', leitura: true,
+    descricao: 'Mensagens do WhatsApp do Arthur, só das conversas que ele liberou, por projeto ou conversa (só leitura; nada aqui envia mensagem). Cada mensagem traz uma ref para usar em mandar_para_caixa.',
+    entrada: z.object({
+      projeto: projeto.optional(),
+      conversa: z.string().optional().describe('Nome da conversa ou da pessoa'),
+      desde: data('Desde').optional(),
+    }),
+    executar: (c, a) => c.lerWhatsapp(a),
+  }),
+  def({
+    nome: 'listar_conversas_whatsapp', titulo: 'Conversas do WhatsApp', leitura: true,
+    descricao: 'Conversas que a ponte do WhatsApp vê, com as liberadas e de qual projeto cada uma é. Liberar é com o Arthur, no app (Ajustes → WhatsApp).',
+    entrada: z.object({}),
+    executar: (c) => c.conversasWhatsapp(),
   }),
   def({
     nome: 'sincronizar_trello', titulo: 'Sincronizar o Trello', leitura: false,

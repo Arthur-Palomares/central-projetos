@@ -7,6 +7,7 @@
 import { revalidatePath } from 'next/cache'
 import type { CamposRelatorio, MudancaTarefa, NovaTarefa } from '@nucleo/dados.ts'
 import { criarSincTrello } from '@nucleo/sinc-trello.ts'
+import { criarWhatsapp } from '@nucleo/whatsapp.ts'
 import { dados, ehDono, exigirSessao, metricas } from '@/lib/sessao'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { trelloDoApp } from '@/lib/trello'
@@ -129,7 +130,7 @@ export async function linkPdf(caminho: string): Promise<Resultado<string>> {
 /** O Trello é do Arthur: um login que não é o dono não lista quadros nem sincroniza. */
 async function exigirDono() {
   const s = await exigirSessao()
-  if (!(await ehDono())) throw new Error('Só o dono da Central mexe no Trello.')
+  if (!(await ehDono())) throw new Error('Só o dono da Central mexe nos ajustes.')
   return s
 }
 
@@ -181,4 +182,16 @@ export async function removerQuadroTrello(id: string) {
 /** Muda só a regra da conta na Central (resultado principal, rótulo, ativa). Nada muda no Meta. */
 export async function salvarContaAnuncio(id: string, m: { resultado_principal?: string[]; rotulo_resultado?: string; ativo?: boolean }) {
   return executar(async () => { await (await metricas()).salvarConta(id, m) })
+}
+
+// ------------------------------------------------------------- WhatsApp (etapa 4)
+
+export async function salvarConversaWhatsapp(
+  id: string,
+  m: { liberada?: boolean; projeto?: string | null; cliente?: string | null; pessoa?: string | null; avisar?: boolean },
+) {
+  return executar(async () => {
+    const s = await exigirDono()
+    await criarWhatsapp(s.rest).configurarConversa(id, m)
+  })
 }

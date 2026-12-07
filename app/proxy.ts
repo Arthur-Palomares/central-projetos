@@ -2,8 +2,9 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Renova a sessão do Supabase a cada pedido e manda para /login quem não entrou.
-// Rotas públicas: /login, /auth/*, o Conector MCP (tem token próprio) e o agendamento.
-const PUBLICAS = [/^\/login/, /^\/auth\//, /^\/api\/mcp\//, /^\/api\/cron\//, /^\/manifest\.webmanifest$/]
+// Rotas públicas: /login, /auth/*, o Conector MCP (tem token próprio), o agendamento, a
+// entrada da ponte do WhatsApp (token próprio) e os arquivos de instalação da ponte (sem segredo).
+const PUBLICAS = [/^\/login/, /^\/auth\//, /^\/api\/mcp\//, /^\/api\/cron\//, /^\/api\/whatsapp\//, /^\/ponte\/(ponte\.py|instalar\.sh)$/, /^\/manifest\.webmanifest$/]
 
 export async function proxy(request: NextRequest) {
   const caminho = request.nextUrl.pathname

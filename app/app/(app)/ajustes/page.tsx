@@ -12,6 +12,9 @@ import { leve } from '@/lib/cadastro'
 import { dados, exigirSessao, metricas } from '@/lib/sessao'
 import { trelloConfigurado } from '@/lib/trello'
 import { cn } from '@/lib/utils'
+import { criarWhatsapp } from '@nucleo/whatsapp.ts'
+import { ConversasWhatsapp, type ConversaAjuste } from '@/components/whatsapp/conversas'
+import { textoPonte } from '@/components/whatsapp/aviso'
 
 export const metadata: Metadata = { title: 'Ajustes' }
 
@@ -39,6 +42,13 @@ export default async function Ajustes() {
       tipos,
     }
   }))
+  const w = criarWhatsapp(s.rest)
+  const [ponte, listaZap] = await Promise.all([w.situacao().catch(() => null), w.conversas().catch(() => [])])
+  const conversas: ConversaAjuste[] = listaZap.map((c) => ({
+    id: c.id, nome: c.nome ?? 'Sem nome', grupo: c.grupo, liberada: c.liberada, projeto_id: c.projeto_id, cliente_id: c.cliente_id,
+    pessoa_id: c.pessoa_id, avisar: c.avisar_sem_resposta, ultima: c.ultima_em ? fmtDataHoraSP(c.ultima_em) : null,
+  }))
+  const sitPonte = textoPonte(ponte)
   const usuario = ultima?.detalhe?.usuario
   const avisos = ultima?.detalhe?.avisos ?? []
 
@@ -81,6 +91,25 @@ export default async function Ajustes() {
         só os tipos marcados. Campanhas de outro tipo (vídeo, visita ao perfil) continuam aparecendo, mas fora da conta.
       </p>
       <ContasAnuncio contas={contas} />
+
+      <h2 className="titulo-secao" id="whatsapp">WhatsApp</h2>
+      <p className="text-mut text-sm">
+        Só leitura. A ponte, numa máquina grátis do Google Cloud, manda para a Central apenas as conversas liberadas aqui. As outras aparecem só
+        pelo nome, e o conteúdo delas nunca sai da máquina. Nada aqui envia mensagem. O texto fica 90 dias na Central.
+      </p>
+      <div className="cartao px-3.5 py-3 mt-3 space-y-1.5 text-[13px]">
+        <p className={cn(sitPonte?.tom === 'aviso' ? 'text-acc' : 'text-fg')}>
+          {sitPonte ? `WhatsApp: ${sitPonte.texto}` : 'A ponte ainda não foi instalada. O passo a passo está em docs/ponte-whatsapp.md.'}
+        </p>
+        {ponte?.versao && <p className="text-mut text-[12px]">Versão: {ponte.versao}</p>}
+        <p className="text-mut text-[12.5px]">
+          Se o WhatsApp desconectar: abra o console do Google Cloud → Compute Engine → VM <code className="num">central-whatsapp</code> → SSH, rode{' '}
+          <code className="num">sudo central-qr</code> e leia o QR no celular (WhatsApp → Aparelhos conectados).
+        </p>
+      </div>
+      <div className="mt-4">
+        <ConversasWhatsapp conversas={conversas} cadastro={leve(cad)} />
+      </div>
 
       <h2 className="titulo-secao md:hidden">Conta</h2>
       <form action={sair} className="md:hidden">

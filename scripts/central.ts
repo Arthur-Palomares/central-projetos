@@ -26,6 +26,12 @@ Uso: npx tsx scripts/central.ts <comando> [opções]
                [--cliente Y] [--pessoa Nome] [--prazo AAAA-MM-DD]
   resolver-retorno <id>
   caixa [--projeto X]          Itens novos da caixa de entrada
+  mandar-caixa --texto "..." [--projeto X] [--cliente Y] [--pessoa Nome]
+               [--origem whatsapp|claude|reuniao] [--ref wa:...]
+               Sugestão para o Arthur triar (não vira tarefa sozinha). Com --ref, não duplica.
+  whatsapp --projeto X | --conversa Nome [--desde AAAA-MM-DD]
+               Mensagens das conversas liberadas (só leitura). Padrão: desde ontem.
+  conversas-whatsapp           Conversas que a ponte vê e quais estão liberadas
   metricas --cliente Y | --conta Z [--projeto X] [--de AAAA-MM-DD] [--ate AAAA-MM-DD] [--campanha nome]
                Com --campanha, abre os conjuntos e anúncios da campanha.
   contas                       Contas de anúncio, resultado principal e até que dia há números
@@ -124,6 +130,15 @@ export async function executar({ comando, posicionais, flags }: Args, rest: Rest
       return c.resolverRetorno(exigir(posicionais[0], 'o id do retorno'))
     case 'caixa':
       return c.listarCaixa({ projeto: f('projeto') })
+    case 'mandar-caixa':
+      return c.mandarParaCaixa({
+        texto: exigir(f('texto'), '--texto'), projeto: f('projeto'), cliente: f('cliente'), pessoa: f('pessoa'),
+        origem: f('origem'), origem_ref: f('ref'),
+      })
+    case 'whatsapp':
+      return c.lerWhatsapp({ projeto: f('projeto'), conversa: f('conversa'), desde: f('desde') })
+    case 'conversas-whatsapp':
+      return c.conversasWhatsapp()
     case 'metricas':
       return c.verMetricas({ cliente: f('cliente'), conta: f('conta'), projeto: f('projeto'), de: f('de'), ate: f('ate'), campanha: f('campanha') })
     case 'contas':
