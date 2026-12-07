@@ -28,7 +28,7 @@ describe('/api/cron/diario', () => {
     process.env.CENTRAL_DEMO = '1'
     const r = await pedir(`Bearer ${SEGREDO}`)
     expect(r.status).toBe(200)
-    expect(await r.json()).toEqual({ ok: true, projetos: 1, trello: { criadas: 2, atualizadas: 0, fechadas: 0, erro: null } })
+    expect(await r.json()).toEqual({ ok: true, projetos: 1, miniaturas: 'nada a copiar', trello: { criadas: 2, atualizadas: 0, fechadas: 0, erro: null } })
     const r2 = await (await pedir(`Bearer ${SEGREDO}`)).json()
     expect(r2.trello).toEqual({ criadas: 0, atualizadas: 0, fechadas: 0, erro: null })
   })

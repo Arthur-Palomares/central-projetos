@@ -2,6 +2,15 @@
 
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
+- 2026-12-07: **Etapa 3.1 (código pronto, falta o merge).** Branch `etapa-3-1-campanhas`.
+  - **Pedidos do Arthur:** período livre com comparação, árvore campanha → conjunto → anúncio, criativo com prévia do vídeo, seletor de conta no topo, 1 ano de histórico.
+  - **Migração `0007`** (aplicada): `metricas_anuncio`, `criativos`, bucket privado `criativos`; `gravar_metricas` passa a exigir campanha, conjunto e anúncio em toda linha; `gravar_criativos` atualiza sem perder a cópia da miniatura.
+  - **Núcleo:** `nucleo/meta.ts` transforma a resposta do Meta em linhas (janela padrão, "Not available" e `mixed` sem resultado, recusa anúncio repetido no dia). Script ganhou `gravar-meta` e `gravar-criativos`.
+  - **App:** Campanhas reescrita (seletor de conta, período, comparação, árvore, painel do criativo, gráfico por semana acima de 92 dias); o cron diário copia as miniaturas.
+  - **Histórico carregado:** 08/12/2025 a 06/12/2026, 6.169 linhas, R$ 43.065,02 e 538 leads. Três blocos batem com o Meta; o último fica R$ 2,72 abaixo (campanha "[LP FORM] LEADS | ERP", provável anúncio apagado que não aparece na listagem). Antes de março as campanhas eram de alcance e vídeo, por isso 0 leads.
+  - **Criativos:** 63 anúncios desde junho; miniatura de 160 px pelo vídeo, link para o Facebook. O Instagram não dá link de mídia de anúncio.
+  - **Rotina da manhã** atualizada para coletar por anúncio e gravar criativos.
+
 - 2026-12-07: **Etapa 3 (código pronto, falta o merge e as rotinas).** Branch `etapa-3-resultados`.
   - **Decisões do Arthur:** só a conta Meta da IQuattro por enquanto; resultado principal = leads; coleta pela rotina da manhã do Claude com o conector do Meta (só leitura, sem token na Vercel); relatório de sexta em texto; aviso com mais de 2 dias sem número; Google depois.
   - **Migração `0006`** (aplicada):

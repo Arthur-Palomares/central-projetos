@@ -87,6 +87,17 @@ Plano: [2026-12-07-etapa-3-resultados.md](superpowers/plans/2026-12-07-etapa-3-r
 - **Relatório:** rotina de sexta às 8h, rascunho em texto por cliente com conta ativa. Ver [rotina-relatorio.md](rotina-relatorio.md). PDF e HTML ficam para depois.
 - **Teste de aceite:** na sexta, cada cliente ativo tem rascunho com os números certos, e o Claude explica uma variação de custo usando os mesmos dados da tela.
 
+### Etapa 3.1: Campanhas por conjunto e anúncio 🟨
+
+Plano: [2026-12-07-etapa-3-1-campanhas.md](superpowers/plans/2026-12-07-etapa-3-1-campanhas.md), aprovado em 07/12. Código pronto na branch `etapa-3-1-campanhas`; migração `0007` já aplicada. **Falta o merge** (a rotina da manhã já pede a coleta por anúncio).
+
+- **Métricas por anúncio e por dia** (`metricas_anuncio`). Conjunto, campanha e conta são somas.
+- **Tela Campanhas:** seletor de conta (uma por vez, com o projeto), período livre com 7/14/30 dias, este mês e mês passado, comparação com o período anterior ligável, árvore campanha → conjunto → anúncio.
+- **Criativos:** miniatura de cada anúncio (copiada para o armazenamento da Central, porque o link do Meta expira), texto, e o vídeo abre no Facebook. O link do Instagram não vem no conector para mídia de anúncio.
+- **Histórico:** 1 ano carregado (08/12/2025 a 06/12/2026), conferido com o Meta bloco a bloco. Diferença de R$ 2,72 no último bloco, numa campanha de leads (provável anúncio apagado).
+- **Coleta:** `gravar-meta` lê os arquivos do Meta direto, sem copiar números à mão. Ver [rotina-manha.md](rotina-manha.md).
+- **Teste de aceite:** abrir Campanhas, trocar período, comparar, abrir uma campanha até o anúncio e ver o criativo; os totais batem com o Gerenciador de Anúncios.
+
 ## Etapa 4: WhatsApp (só leitura) ⬜
 
 - Ponte `whatsapp-mcp` numa VM grátis do Google Cloud. Só as conversas da lista permitida vão para a base.

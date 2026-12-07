@@ -44,7 +44,7 @@ Como acessar desta conversa, em ordem de preferência:
    - Caixa: `listar_caixa`, `mandar_para_caixa`, `classificar_item_caixa`.
    - Trello: `sincronizar_trello` (os cards da IQuattro entram sozinhos na caixa 1x por dia; não mande de novo com `mandar_para_caixa`).
    - Projeto, métricas e relatórios: `ver_projeto`, `ver_metricas`, `ver_relatorio`, `salvar_relatorio`.
-   - Anúncios: `listar_contas_anuncio`, `gravar_metricas` (só a rotina da manhã grava; os números vêm do conector do Meta, só leitura). Ver [docs/rotina-manha.md](docs/rotina-manha.md).
+   - Anúncios: `listar_contas_anuncio`, `gravar_metricas`, `gravar_criativos` (só a rotina da manhã grava; os números vêm do conector do Meta, só leitura, por anúncio e por dia). Pelo script, `gravar-meta` lê os arquivos de resposta do Meta direto. Ver [docs/rotina-manha.md](docs/rotina-manha.md).
    - Se o servidor `central` não aparecer, a variável não está no ambiente: use o script (opção 2).
 2. **Script `scripts/central`**: `npx tsx scripts/central <comando>`. Comandos principais:
    - `resumo`: abertas, atrasadas e de hoje **por projeto**. Use para "quantas tarefas abertas tenho por projeto?" e "o que tenho hoje?".

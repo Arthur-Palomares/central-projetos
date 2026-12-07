@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { criarCentral } from '../nucleo/central.ts'
+import { linhasDoMeta } from '../nucleo/meta.ts'
 import { criarClienteRest, type Rest } from '../nucleo/supabase-rest.ts'
 
 export const AJUDA = `Central de Projetos · acesso à base (Supabase)
@@ -25,11 +26,21 @@ Uso: npx tsx scripts/central.ts <comando> [opções]
                [--cliente Y] [--pessoa Nome] [--prazo AAAA-MM-DD]
   resolver-retorno <id>
   caixa [--projeto X]          Itens novos da caixa de entrada
-  metricas --cliente Y [--projeto X] [--de AAAA-MM-DD] [--ate AAAA-MM-DD]
+  metricas --cliente Y | --conta Z [--projeto X] [--de AAAA-MM-DD] [--ate AAAA-MM-DD] [--campanha nome]
+               Com --campanha, abre os conjuntos e anúncios da campanha.
   contas                       Contas de anúncio, resultado principal e até que dia há números
   gravar-metricas --arquivo dados.json
                Grava números de anúncio. O JSON tem { conta, de, ate, linhas: [...] }
-               (mesmo formato da ferramenta gravar_metricas). Substitui o período: não duplica.
+               (mesmo formato da ferramenta gravar_metricas; uma linha por anúncio e dia).
+               Substitui o período: não duplica.
+  gravar-meta --conta Z --de AAAA-MM-DD --ate AAAA-MM-DD resposta1.json [resposta2.json ...]
+               Lê respostas salvas do conector do Meta (ads_get_ad_entities, level ad,
+               time_increment "1", campos id, name, campaign_id, campaign_name, adset_id,
+               adset_name, effective_status, amount_spent, results, impressions, clicks)
+               e grava como gravar-metricas. Até 93 dias por vez.
+  gravar-criativos --arquivo criativos.json
+               O JSON tem { conta, itens: [{ anuncio_id, criativo_id, tipo, titulo, texto,
+               miniatura_url, link_facebook, link_instagram }] }.
 
 Projetos: iquattro, dominit, injection, legion (aceita nome, sem acento).
 Status: a_fazer, em_andamento (fazendo), aguardando, concluida (feito).`
@@ -114,7 +125,7 @@ export async function executar({ comando, posicionais, flags }: Args, rest: Rest
     case 'caixa':
       return c.listarCaixa({ projeto: f('projeto') })
     case 'metricas':
-      return c.verMetricas({ cliente: f('cliente'), projeto: f('projeto'), de: f('de'), ate: f('ate') })
+      return c.verMetricas({ cliente: f('cliente'), conta: f('conta'), projeto: f('projeto'), de: f('de'), ate: f('ate'), campanha: f('campanha') })
     case 'contas':
       return c.listarContasAnuncio()
     case 'gravar-metricas': {
@@ -126,6 +137,30 @@ export async function executar({ comando, posicionais, flags }: Args, rest: Rest
         throw new Error(`Não consegui ler o JSON de ${arquivo}: ${(e as Error).message}`)
       }
       return c.gravarMetricas(dados)
+    }
+    case 'gravar-meta': {
+      if (!posicionais.length) throw new Error('Diga os arquivos com as respostas do Meta.')
+      const respostas = posicionais.map((arq) => {
+        try {
+          return JSON.parse(readFileSync(arq, 'utf8'))
+        } catch (e) {
+          throw new Error(`Não consegui ler o JSON de ${arq}: ${(e as Error).message}`)
+        }
+      })
+      return c.gravarMetricas({
+        conta: exigir(f('conta'), '--conta'), de: exigir(f('de'), '--de'), ate: exigir(f('ate'), '--ate'),
+        linhas: linhasDoMeta(...respostas),
+      })
+    }
+    case 'gravar-criativos': {
+      const arquivo = exigir(f('arquivo'), '--arquivo')
+      let dados: Parameters<typeof c.gravarCriativos>[0]
+      try {
+        dados = JSON.parse(readFileSync(arquivo, 'utf8'))
+      } catch (e) {
+        throw new Error(`Não consegui ler o JSON de ${arquivo}: ${(e as Error).message}`)
+      }
+      return c.gravarCriativos(dados)
     }
     default:
       throw new Error(`Comando desconhecido: ${comando}\n\n${AJUDA}`)

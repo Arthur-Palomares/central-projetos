@@ -5,7 +5,18 @@ import { numeroBR } from '@nucleo/regras.ts'
 import { reais, variacao, variacaoResultados } from './formato'
 
 /** Os 4 cartões de Campanhas: investimento, resultado principal, custo por resultado, cliques. */
-export function CartoesMetricas({ r, className }: { r: ResumoMetricas; className?: string }) {
+export function CartoesMetricas({ r, className, comparar = true }: { r: ResumoMetricas; className?: string; comparar?: boolean }) {
+  if (!comparar) {
+    return (
+      <div className={className ?? 'grid grid-cols-2 lg:grid-cols-4 gap-2'}>
+        <Kpi rotulo="Investimento" valor={reais(r.atual.investimento)} />
+        <Kpi rotulo={r.rotulo} valor={numeroBR(r.atual.resultados)} />
+        <Kpi rotulo={`Custo por ${singular(r.rotulo)}`} valor={r.atual.cpr == null ? '—' : reais(r.atual.cpr)} />
+        <Kpi rotulo="Cliques" valor={r.atual.cliques.toLocaleString('pt-BR')}
+          detalhe={r.atual.impressoes ? `${r.atual.impressoes.toLocaleString('pt-BR')} impressões` : undefined} />
+      </div>
+    )
+  }
   const vInv = variacao(r.variacaoInvestimento, false)
   const vRes = variacaoResultados(r)
   const vCpr = variacao(r.variacaoCpr, true)
