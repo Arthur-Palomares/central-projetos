@@ -6,8 +6,10 @@ import { criarDados, ordenarTarefas, type Cadastro } from './dados.ts'
 import { fmtCurta, fmtDM, hojeSP, rotuloPrazo, somarDias } from './datas.ts'
 import { brl, falha, lerPrazo, plural } from './regras.ts'
 import type { Rest } from './supabase-rest.ts'
+import { criarSincTrello, situacaoTrello } from './sinc-trello.ts'
 import { numerosRelatorio, textoRelatorio } from './textos.ts'
-import { ROTULO_STATUS, type Carga, type Relatorio, type Retorno, type Status, type Tarefa } from './tipos.ts'
+import { ROTULO_STATUS, rotuloFechado, type Carga, type Relatorio, type Retorno, type Sincronizacao, type Status, type Tarefa } from './tipos.ts'
+import type { Trello } from './trello.ts'
 
 export { STATUS, ROTULO_STATUS } from './tipos.ts'
 export type { Status } from './tipos.ts'
@@ -24,7 +26,8 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     const pr = rotuloPrazo(t.prazo, hoje())
     const pediu = cad.nomePessoa(t.pediu_id)
     const onde = comProjeto ? cad.alvo(t) : (t.cliente_id ? cad.cli.get(t.cliente_id)?.nome ?? '' : 'Geral')
-    return `- [${ROTULO_STATUS[t.status] ?? t.status}] ${t.titulo} · ${onde} · ${pr.texto}${pediu ? ` · pediu: ${pediu}` : ''} (id: ${t.id})`
+    const fechado = t.status !== 'concluida' ? rotuloFechado(t.origem_dados) : null
+    return `- [${ROTULO_STATUS[t.status] ?? t.status}] ${t.titulo} · ${onde} · ${pr.texto}${pediu ? ` · pediu: ${pediu}` : ''}${fechado ? ` · ${fechado}` : ''} (id: ${t.id})`
   }
 
   function linhaRetorno(cad: Cadastro, r: Retorno) {
@@ -35,6 +38,20 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     return `- [${r.tipo === 'prometido' ? 'Prometido' : 'Sem resposta'}${r.status === 'resolvido' ? ', resolvido' : ''}] ${r.assunto} · ${quem} · ${cad.alvo(r)}${pr}${desde} (id: ${r.id})`
   }
 
+  /** Uma linha sobre o Trello para o resumo; null se nenhum quadro foi escolhido. */
+  async function linhaTrello(): Promise<string | null> {
+    const [quadros, [ult]] = await Promise.all([
+      rest.get('trello_quadros', { select: 'id', ativo: 'eq.true' }),
+      rest.get<Sincronizacao>('sincronizacoes', { select: '*', fonte: 'eq.trello', order: 'inicio.desc', limit: '1' }),
+    ])
+    const s = situacaoTrello(ult ?? null, quadros.length > 0, agora())
+    if (!s) return null
+    if (s.nunca) return 'Trello: ainda não sincronizou.'
+    if (s.erro) return `Trello: ATENÇÃO, a sincronização de ${s.quando} falhou: ${s.erro}`
+    const partes = [s.criadas && `${s.criadas} nova${s.criadas === 1 ? '' : 's'}`, s.atualizadas && plural(s.atualizadas, 'atualizada', 'atualizadas')].filter(Boolean)
+    return `Trello: sincronizado em ${s.quando} (${partes.length ? partes.join(', ') : 'nada novo'}).${s.velha ? ' Atenção: faz mais de 36 h; confira em Ajustes → Trello.' : ''}`
+  }
+
   function alvoRelatorio(cad: Cadastro, r: Pick<Relatorio, 'projeto_id' | 'cliente_id'>) {
     return (r.cliente_id ? cad.cli.get(r.cliente_id)?.nome : cad.proj.get(r.projeto_id)?.nome) ?? '?'
   }
@@ -43,11 +60,12 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     /** Visão do dia: abertas por projeto + atrasadas + hoje. */
     async resumo(): Promise<string> {
       const h = hoje()
-      const [cad, carga, urgentes, caixaSemProjeto] = await Promise.all([
+      const [cad, carga, urgentes, caixaSemProjeto, trello] = await Promise.all([
         d.cadastro(),
         rest.get<Carga>('v_carga_projeto', { select: '*', order: 'ordem' }),
         rest.get<Tarefa>('tarefas', { select: '*', status: 'neq.concluida', prazo: `lte.${h}`, order: 'prazo' }),
         rest.get('caixa_entrada', { select: 'id', status: 'eq.nova', projeto_id: 'is.null' }),
+        linhaTrello().catch(() => null),
       ])
       carga.sort((a, b) => a.ordem - b.ordem)
       const L = [`Resumo de ${fmtCurta(h)} (hoje em São Paulo)`, '', 'Tarefas abertas por projeto:']
@@ -66,6 +84,7 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
       const tot = (k: keyof Carga) => carga.reduce((s, c) => s + Number(c[k] ?? 0), 0)
       L.push(`Total: ${plural(tot('abertas'), 'aberta', 'abertas')}, ${plural(tot('atrasadas'), 'atrasada', 'atrasadas')}, ${tot('vencem_hoje')} vencendo hoje.`)
       if (caixaSemProjeto.length) L.push(`Caixa de entrada sem projeto: ${caixaSemProjeto.length}.`)
+      if (trello) L.push(trello)
 
       const atrasadas = ordenarTarefas(urgentes.filter((t) => t.prazo! < h))
       const deHoje = ordenarTarefas(urgentes.filter((t) => t.prazo === h))
@@ -162,9 +181,29 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
         `${plural(itens.length, 'item', 'itens')} na caixa de entrada:`,
         ...itens.map((x) => {
           const pessoa = cad.nomePessoa(x.pessoa_id)
-          return `- ${x.texto.split('\n')[0].slice(0, 140)} · ${x.projeto_id ? cad.alvo({ projeto_id: x.projeto_id, cliente_id: x.cliente_id }) : 'sem projeto'}${pessoa ? ` · ${pessoa}` : ''} · ${x.origem} · ${fmtCurta(hojeSP(new Date(x.criado_em)))} (id: ${x.id})`
+          const fechado = rotuloFechado(x.origem_dados)
+          return `- ${x.texto.split('\n')[0].slice(0, 140)} · ${x.projeto_id ? cad.alvo({ projeto_id: x.projeto_id, cliente_id: x.cliente_id }) : 'sem projeto'}${pessoa ? ` · ${pessoa}` : ''} · ${x.origem}${fechado ? ` · ${fechado}` : ''} · ${fmtCurta(hojeSP(new Date(x.criado_em)))} (id: ${x.id})`
         }),
       ].join('\n')
+    },
+
+    /** Roda a sincronização do Trello agora (a mesma do cron e do botão do app). */
+    async sincronizarTrello(trello: Trello | null): Promise<string> {
+      if (!trello) falha('O Trello não está configurado no app: faltam TRELLO_API_KEY e TRELLO_TOKEN nas variáveis da Vercel.')
+      const r = await criarSincTrello(rest, agora).sincronizar(trello)
+      if (r.erro && !r.quadros.some((q) => !q.erro)) falha(`A sincronização do Trello falhou: ${r.erro}`)
+      const partes = [
+        r.criadas && plural(r.criadas, 'sugestão nova na caixa', 'sugestões novas na caixa'),
+        r.atualizadas && plural(r.atualizadas, 'atualizada', 'atualizadas'),
+        r.fechadas && plural(r.fechadas, 'fechada no Trello', 'fechadas no Trello'),
+      ].filter(Boolean)
+      const L = [`Trello sincronizado (@${r.usuario}): ${partes.length ? partes.join(', ') : 'nada novo'}.`]
+      if (r.quadros.length) {
+        L.push(`Quadros: ${r.quadros.map((q) => (q.erro ? `${q.nome}: ${q.erro}` : `${q.nome}: ${plural(q.cartoes, 'card', 'cards')}`)).join(' · ')}`)
+      }
+      for (const a of r.avisos) L.push(`Aviso: ${a}`)
+      if (r.criadas) L.push('Sugestões só viram tarefa quando o Arthur aceitar (no app, em Caixa).')
+      return L.join('\n')
     },
 
     /** Sugestão ou captura do Claude: vai para a caixa e só vira tarefa quando o Arthur aceitar. */

@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
+import { Settings } from 'lucide-react'
 import { BottomNav } from '@/components/shell/bottom-nav'
 import { Busca } from '@/components/shell/busca'
 import { Sidebar, type DadosNav } from '@/components/shell/sidebar'
@@ -51,6 +53,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
           <span className="grid place-items-center size-7 rounded-md bg-pri text-white text-sm font-bold">C</span>
           <Suspense><Busca className="flex-1 mx-2" /></Suspense>
           <ThemeToggle />
+          <Link href="/ajustes" className="icone-btn" aria-label="Ajustes"><Settings className="size-5" aria-hidden /></Link>
         </header>
         <main className="flex-1 min-w-0 pb-24 md:pb-10">{children}</main>
       </div>

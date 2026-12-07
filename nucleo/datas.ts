@@ -92,3 +92,10 @@ export function atalhosPrazo(hoje: string): { rotulo: string; data: string }[] {
 export function horaSP(agora: Date = new Date()): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', hourCycle: 'h23' }).format(agora))
 }
+
+/** "04/12 às 06:07" em São Paulo, a partir de um instante ISO. */
+export function fmtDataHoraSP(iso: string): string {
+  const d = new Date(iso)
+  const hm = new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d)
+  return `${fmtDM(hojeSP(d))} às ${hm}`
+}

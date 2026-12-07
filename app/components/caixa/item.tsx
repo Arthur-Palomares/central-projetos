@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { ListPlus, Reply, Trash2 } from 'lucide-react'
-import { ROTULO_ORIGEM, type ItemCaixa } from '@nucleo/tipos.ts'
+import { ExternalLink, ListPlus, Reply, Trash2 } from 'lucide-react'
+import { ROTULO_ORIGEM, rotuloFechado, type ItemCaixa } from '@nucleo/tipos.ts'
 import { classificarItem } from '@/app/(app)/acoes'
 import { FormTarefa } from '@/components/tarefas/nova-tarefa'
 import type { CadastroLeve } from '@/lib/cadastro'
@@ -15,12 +15,19 @@ export function ItemDaCaixa({ item, cadastro, hoje, pessoa, quando }: { item: It
   const p = cadastro.projetos.find((x) => x.id === item.projeto_id)
   const [projetoRet, setProjetoRet] = useState(item.projeto_id ?? cadastro.projetos[0]?.id ?? '')
   const primeira = item.texto.split('\n')[0].trim()
+  const fechado = rotuloFechado(item.origem_dados)
 
   return (
     <li className="cartao p-3.5">
       <p className="whitespace-pre-wrap text-fg2 text-[14px]">{item.texto}</p>
-      <p className="text-[12px] text-mut mt-1">
-        {[pessoa, p ? p.nome : 'sem projeto', ROTULO_ORIGEM[item.origem], quando].filter(Boolean).join(' · ')}
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-mut mt-1">
+        <span>{[pessoa, p ? p.nome : 'sem projeto', ROTULO_ORIGEM[item.origem], quando].filter(Boolean).join(' · ')}</span>
+        {item.origem_url && (
+          <a href={item.origem_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-pri font-semibold">
+            {item.origem === 'trello' ? 'Abrir no Trello' : 'Abrir origem'}<ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        )}
+        {fechado && <span className="tag bg-acc-bg text-acc first-letter:uppercase">{fechado}</span>}
       </p>
 
       {modo === 'nada' && (
@@ -37,7 +44,7 @@ export function ItemDaCaixa({ item, cadastro, hoje, pessoa, quando }: { item: It
       {modo === 'tarefa' && (
         <div className="mt-3 pt-3 border-t border-line">
           <FormTarefa cadastro={cadastro} hoje={hoje} rotuloEnviar="Criar tarefa" onCancelar={() => setModo('nada')}
-            iniciais={{ titulo: primeira.slice(0, 200), projeto: item.projeto_id ?? undefined, cliente: item.cliente_id, pediu: pessoa }}
+            iniciais={{ titulo: primeira.slice(0, 200), projeto: item.projeto_id ?? undefined, cliente: item.cliente_id, pediu: pessoa, prazo: item.origem_dados?.prazo ?? null }}
             onEnviar={(v) => classificarItem(item.id, 'tarefa', v)} />
         </div>
       )}

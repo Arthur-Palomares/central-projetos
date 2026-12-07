@@ -4,6 +4,10 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/server'
 import type { Central } from '@nucleo/central.ts'
+import type { Trello } from '@nucleo/trello.ts'
+
+/** O que o servidor do app oferece além da base (o Trello, lido só pelo servidor). */
+export type Extras = { trello: () => Trello | null }
 
 type Ferramenta<S extends z.ZodObject = z.ZodObject> = {
   nome: string
@@ -11,7 +15,7 @@ type Ferramenta<S extends z.ZodObject = z.ZodObject> = {
   descricao: string
   entrada: S
   leitura: boolean
-  executar: (c: Central, a: z.infer<S>) => Promise<string>
+  executar: (c: Central, a: z.infer<S>, x: Extras) => Promise<string>
 }
 
 const def = <S extends z.ZodObject>(f: Ferramenta<S>) => f as unknown as Ferramenta
@@ -27,6 +31,7 @@ export const INSTRUCOES = [
   'Central de Projetos do Arthur: tarefas, retornos, caixa de entrada e relatórios dos 4 projetos (IQuattro, Dominit, Injection, Legion Elite).',
   'Regras: nunca misture dados entre projetos (o servidor recusa cliente de outro projeto).',
   'Demanda detectada automaticamente (Trello, WhatsApp, reunião) vai para a caixa com mandar_para_caixa; só crie tarefa direto quando o Arthur pedir.',
+  'Os cards do Trello da IQuattro entram sozinhos na caixa (sincronização diária ou sincronizar_trello); não os mande de novo com mandar_para_caixa.',
   'Nada aqui envia mensagem a cliente: relatórios ficam em rascunho até o Arthur revisar e enviar.',
   'Datas em AAAA-MM-DD no fuso de São Paulo. Use os ids que as listas devolvem para atualizar.',
 ].join('\n')
@@ -122,6 +127,12 @@ export const FERRAMENTAS: Ferramenta[] = [
     executar: (c, a) => c.mandarParaCaixa(a),
   }),
   def({
+    nome: 'sincronizar_trello', titulo: 'Sincronizar o Trello', leitura: false,
+    descricao: 'Lê agora os quadros do Trello escolhidos no app (só leitura no Trello): cards novos viram sugestões na caixa, e os já aceitos são atualizados sem duplicar. Roda sozinha 1x por dia.',
+    entrada: z.object({}),
+    executar: (c, _a, x) => c.sincronizarTrello(x.trello()),
+  }),
+  def({
     nome: 'classificar_item_caixa', titulo: 'Classificar item da caixa', leitura: false,
     descricao: 'Transforma um item da caixa em tarefa ou retorno, ou descarta. Só quando o Arthur decidir. Campos omitidos vêm do item.',
     entrada: z.object({
@@ -180,7 +191,7 @@ export const FERRAMENTAS: Ferramenta[] = [
 ]
 
 /** Registra as ferramentas num servidor MCP. `central` é criado a cada chamada. */
-export function registrarFerramentas(server: McpServer, central: () => Central) {
+export function registrarFerramentas(server: McpServer, central: () => Central, extras: Extras = { trello: () => null }) {
   for (const f of FERRAMENTAS) {
     server.registerTool(f.nome, {
       title: f.titulo,
@@ -189,7 +200,7 @@ export function registrarFerramentas(server: McpServer, central: () => Central) 
       annotations: { title: f.titulo, readOnlyHint: f.leitura, destructiveHint: false, openWorldHint: false },
     }, async (args) => {
       try {
-        return { content: [{ type: 'text' as const, text: await f.executar(central(), args as never) }] }
+        return { content: [{ type: 'text' as const, text: await f.executar(central(), args as never, extras) }] }
       } catch (e) {
         return { content: [{ type: 'text' as const, text: e instanceof Error ? e.message : 'Erro inesperado.' }], isError: true }
       }

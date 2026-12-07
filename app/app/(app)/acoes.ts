@@ -6,8 +6,10 @@
 
 import { revalidatePath } from 'next/cache'
 import type { CamposRelatorio, MudancaTarefa, NovaTarefa } from '@nucleo/dados.ts'
-import { dados, exigirSessao } from '@/lib/sessao'
+import { criarSincTrello } from '@nucleo/sinc-trello.ts'
+import { dados, ehDono, exigirSessao } from '@/lib/sessao'
 import { supabaseServidor } from '@/lib/supabase/server'
+import { trelloDoApp } from '@/lib/trello'
 
 export type Resultado<T = undefined> = { ok: true; valor?: T } | { ok: false; erro: string }
 
@@ -120,4 +122,56 @@ export async function linkPdf(caminho: string): Promise<Resultado<string>> {
   } catch (e) {
     return { ok: false, erro: e instanceof Error ? e.message : 'Erro ao abrir o PDF.' }
   }
+}
+
+// ------------------------------------------------------------- Trello (só leitura no Trello)
+
+/** O Trello é do Arthur: um login que não é o dono não lista quadros nem sincroniza. */
+async function exigirDono() {
+  const s = await exigirSessao()
+  if (!(await ehDono())) throw new Error('Só o dono da Central mexe no Trello.')
+  return s
+}
+
+function trelloOuErro() {
+  const t = trelloDoApp()
+  if (!t) throw new Error('O Trello ainda não está ligado: faltam TRELLO_API_KEY e TRELLO_TOKEN nas variáveis da Vercel.')
+  return t
+}
+
+export type ResumoSinc = { criadas: number; atualizadas: number; fechadas: number; erro: string | null; avisos: string[] }
+
+export async function sincronizarTrelloAgora(): Promise<Resultado<ResumoSinc>> {
+  return executar(async () => {
+    const s = await exigirDono()
+    const r = await criarSincTrello(s.rest).sincronizar(trelloOuErro())
+    return { criadas: r.criadas, atualizadas: r.atualizadas, fechadas: r.fechadas, erro: r.erro, avisos: r.avisos }
+  })
+}
+
+/** Quadros que o token do Arthur enxerga, para escolher em Ajustes. */
+export async function quadrosDoTrello(): Promise<Resultado<{ id: string; nome: string; url: string }[]>> {
+  try {
+    await exigirDono()
+    const qs = await trelloOuErro().quadros()
+    return { ok: true, valor: qs.map((q) => ({ id: q.id, nome: q.name, url: q.url })).sort((a, b) => a.nome.localeCompare(b.nome)) }
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : 'Não deu para ler os quadros do Trello.' }
+  }
+}
+
+export async function salvarQuadroTrello(i: {
+  quadro_id: string; nome: string; url?: string | null; projeto: string; cliente?: string | null; so_meus?: boolean; ativo?: boolean
+}) {
+  return executar(async () => {
+    const s = await exigirDono()
+    await criarSincTrello(s.rest).salvarQuadro(i)
+  })
+}
+
+export async function removerQuadroTrello(id: string) {
+  return executar(async () => {
+    const s = await exigirDono()
+    await criarSincTrello(s.rest).removerQuadro(id)
+  })
 }

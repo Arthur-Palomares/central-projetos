@@ -42,6 +42,7 @@ Como acessar desta conversa, em ordem de preferência:
    - Tarefas: `resumo_do_dia`, `listar_tarefas`, `criar_tarefa`, `atualizar_tarefa`.
    - Retornos: `listar_retornos`, `criar_retorno`, `resolver_retorno`.
    - Caixa: `listar_caixa`, `mandar_para_caixa`, `classificar_item_caixa`.
+   - Trello: `sincronizar_trello` (os cards da IQuattro entram sozinhos na caixa 1x por dia; não mande de novo com `mandar_para_caixa`).
    - Projeto, métricas e relatórios: `ver_projeto`, `ver_metricas`, `ver_relatorio`, `salvar_relatorio`.
    - Se o servidor `central` não aparecer, a variável não está no ambiente: use o script (opção 2).
 2. **Script `scripts/central`**: `npx tsx scripts/central <comando>`. Comandos principais:
