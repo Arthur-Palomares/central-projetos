@@ -32,6 +32,7 @@ export const INSTRUCOES = [
   'Regras: nunca misture dados entre projetos (o servidor recusa cliente de outro projeto).',
   'Demanda detectada automaticamente (Trello, WhatsApp, reunião) vai para a caixa com mandar_para_caixa; só crie tarefa direto quando o Arthur pedir.',
   'Os cards do Trello da IQuattro entram sozinhos na caixa (sincronização diária ou sincronizar_trello); não os mande de novo com mandar_para_caixa.',
+  'Métricas de anúncio: ver_metricas lê; só a rotina da manhã grava (gravar_metricas). Nunca crie, ative ou altere anúncio a partir daqui.',
   'Nada aqui envia mensagem a cliente: relatórios ficam em rascunho até o Arthur revisar e enviar.',
   'Datas em AAAA-MM-DD no fuso de São Paulo. Use os ids que as listas devolvem para atualizar.',
 ].join('\n')
@@ -158,9 +159,37 @@ export const FERRAMENTAS: Ferramenta[] = [
   }),
   def({
     nome: 'ver_metricas', titulo: 'Ver métricas', leitura: true,
-    descricao: 'Números de campanha de um cliente: últimos 7 dias contra os 7 anteriores (ou o período pedido).',
+    descricao: 'Números de anúncio de um cliente: os 7 dias até ontem contra os 7 anteriores (ou o período pedido). Traz investimento, resultado principal (ex.: leads), custo por resultado, variação e cada campanha.',
     entrada: z.object({ cliente: z.string().min(1), projeto: projeto.optional(), de: data('Início').optional(), ate: data('Fim').optional() }),
     executar: (c, a) => c.verMetricas(a),
+  }),
+  def({
+    nome: 'listar_contas_anuncio', titulo: 'Listar contas de anúncio', leitura: true,
+    descricao: 'Contas de anúncio na Central: plataforma e número, projeto e cliente, resultado principal (os tipos do Meta que contam) e até que dia há números.',
+    entrada: z.object({}),
+    executar: (c) => c.listarContasAnuncio(),
+  }),
+  def({
+    nome: 'gravar_metricas', titulo: 'Gravar métricas', leitura: false,
+    descricao: 'Grava os números de um período de uma conta (uma linha por dia e campanha), SUBSTITUINDO o que havia nesse período: gravar de novo não duplica. Período sem gasto: mande linhas vazias para marcar a coleta. Só a rotina da manhã usa.',
+    entrada: z.object({
+      conta: z.string().describe('Conta: id, número da conta no Meta ou nome'),
+      de: data('Primeiro dia'),
+      ate: data('Último dia (no máximo hoje)'),
+      linhas: z.array(z.object({
+        data: data('Dia'),
+        campanha_id: z.string(),
+        campanha_nome: z.string().optional(),
+        status: z.string().optional().describe('ACTIVE, PAUSED…'),
+        investimento: numero.describe('Valor gasto no dia, em reais'),
+        impressoes: numero.optional(),
+        cliques: numero.optional(),
+        resultados: z.record(z.string(), numero).optional()
+          .describe('Resultados do dia por tipo, como o Meta indica: {"actions:offsite_conversion.fb_pixel_lead": 2}'),
+        tipo_resultado: z.string().optional().describe('Indicador de resultado da campanha (padrão: o primeiro de resultados)'),
+      })),
+    }),
+    executar: (c, a) => c.gravarMetricas(a),
   }),
   def({
     nome: 'ver_relatorio', titulo: 'Ver relatório', leitura: true,

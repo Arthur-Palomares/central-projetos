@@ -36,6 +36,10 @@ function base() {
     ],
     caixa_entrada: [],
     metricas_campanha: [],
+    contas_anuncio: [
+      { id: 'ca-a', projeto_id: P.inj, cliente_id: C.a, plataforma: 'meta', conta_id: '111', nome: 'Conta A', ativo: true, resultado_principal: ['lead'], rotulo_resultado: 'leads', coletado_ate: null, coletado_em: null },
+    ],
+    sincronizacoes: [],
   })
 }
 
@@ -172,21 +176,44 @@ describe('central', () => {
   })
 
   describe('verMetricas', () => {
-    it('avisa quando ainda não há métricas', async () => {
-      const txt = await central.verMetricas({ cliente: 'cliente a' })
-      expect(txt).toContain('Sem métricas')
+    it('cliente sem conta de anúncio e conta ainda sem números', async () => {
+      expect(await central.verMetricas({ cliente: 'cliente b' })).toContain('Cliente B não tem conta de anúncio')
+      expect(await central.verMetricas({ cliente: 'cliente a' })).toContain('A rotina da manhã ainda não puxou nada do Meta')
     })
-    it('soma a semana e compara com a anterior', async () => {
-      db.tabelas.metricas_campanha.push(
-        { cliente_id: C.a, projeto_id: P.inj, data: '2026-12-01', investimento: 100, resultados: 4 },
-        { cliente_id: C.a, projeto_id: P.inj, data: '2026-12-03', investimento: 100, resultados: 6 },
-        { cliente_id: C.a, projeto_id: P.inj, data: '2026-11-25', investimento: 100, resultados: 2 },
-      )
+    it('compara os 7 dias até ontem com os 7 anteriores, com campanhas e outros resultados', async () => {
+      await central.gravarMetricas({ conta: '111', de: '2026-11-20', ate: '2026-12-03', linhas: [
+        { data: '2026-11-25', campanha_id: 'x', campanha_nome: 'Leads', investimento: 100, resultados: { 'actions:lead': 2 } },
+        { data: '2026-12-01', campanha_id: 'x', campanha_nome: 'Leads', status: 'ACTIVE', investimento: 100, resultados: { 'actions:lead': 4 } },
+        { data: '2026-12-03', campanha_id: 'x', campanha_nome: 'Leads', status: 'ACTIVE', investimento: 100, resultados: { 'actions:lead': 6 } },
+        { data: '2026-12-03', campanha_id: 'v', campanha_nome: 'Vídeo', status: 'PAUSED', investimento: 50, resultados: { video_thruplay_watched_actions: 5000 } },
+      ] })
       const txt = await central.verMetricas({ cliente: 'cliente a' })
-      expect(txt).toContain('R$ 200,00')
-      expect(txt).toContain('10 resultados')
-      expect(txt).toContain('R$ 20,00 por resultado')
-      expect(txt).toContain('R$ 50,00 por resultado')
+      expect(txt).toContain('Cliente A (Injection) · Meta: Conta A')
+      expect(txt).toContain('27/11 a 03/12: R$ 250,00 investidos · 10 leads · R$ 25,00 por lead')
+      expect(txt).toContain('20/11 a 26/11: R$ 100,00 investidos · 2 leads · R$ 50,00 por lead')
+      expect(txt).toContain('Custo por lead caiu 50%; Investimento subiu 150%')
+      expect(txt).toContain('- Leads [ativa]: R$ 200,00 · 10 leads · R$ 20,00 por lead (antes R$ 50,00)')
+      expect(txt).toContain('- Vídeo [pausada]: R$ 50,00 · 5.000 ThruPlays (não conta como lead)')
+      expect(txt).toContain('Números até 03/12.')
+    })
+  })
+
+  describe('contas e gravação de métricas', () => {
+    it('lista as contas com o resultado principal e grava sem duplicar', async () => {
+      expect(await central.listarContasAnuncio()).toContain('- Conta A (Meta 111) · Injection › Cliente A · resultado principal "leads": Leads [lead] · ainda sem números')
+      const linhas = [{ data: '2026-12-03', campanha_id: 'x', investimento: '10,50', resultados: { lead: 1 } }]
+      await central.gravarMetricas({ conta: 'conta a', de: '2026-12-03', ate: '2026-12-03', linhas })
+      const txt = await central.gravarMetricas({ conta: 'conta a', de: '2026-12-03', ate: '2026-12-03', linhas })
+      expect(txt).toContain('Gravado: Conta A, 03/12: 1 linha, 1 campanha, R$ 10,50, 1 lead.')
+      expect(db.tabelas.metricas_campanha).toHaveLength(1)
+      expect(await central.listarContasAnuncio()).toContain('números até 03/12')
+    })
+    it('o resumo do dia avisa quando os números estão velhos', async () => {
+      expect(await central.resumo()).toContain('Anúncios: Conta A ainda sem números')
+      db.tabelas.contas_anuncio[0].coletado_ate = '2026-12-01'
+      expect(await central.resumo()).toContain('Anúncios: ATENÇÃO, Conta A sem números novos desde')
+      db.tabelas.contas_anuncio[0].coletado_ate = '2026-12-03'
+      expect(await central.resumo()).toContain('Anúncios: Conta A com números até')
     })
   })
   describe('mandarParaCaixa', () => {

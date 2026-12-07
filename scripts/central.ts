@@ -4,6 +4,7 @@
 // Variáveis: SUPABASE_URL e, fora da nuvem, SUPABASE_SECRET_KEY.
 
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { criarCentral } from '../nucleo/central.ts'
 import { criarClienteRest, type Rest } from '../nucleo/supabase-rest.ts'
 
@@ -24,7 +25,11 @@ Uso: npx tsx scripts/central.ts <comando> [opções]
                [--cliente Y] [--pessoa Nome] [--prazo AAAA-MM-DD]
   resolver-retorno <id>
   caixa [--projeto X]          Itens novos da caixa de entrada
-  metricas --cliente Y [--de AAAA-MM-DD] [--ate AAAA-MM-DD]
+  metricas --cliente Y [--projeto X] [--de AAAA-MM-DD] [--ate AAAA-MM-DD]
+  contas                       Contas de anúncio, resultado principal e até que dia há números
+  gravar-metricas --arquivo dados.json
+               Grava números de anúncio. O JSON tem { conta, de, ate, linhas: [...] }
+               (mesmo formato da ferramenta gravar_metricas). Substitui o período: não duplica.
 
 Projetos: iquattro, dominit, injection, legion (aceita nome, sem acento).
 Status: a_fazer, em_andamento (fazendo), aguardando, concluida (feito).`
@@ -110,6 +115,18 @@ export async function executar({ comando, posicionais, flags }: Args, rest: Rest
       return c.listarCaixa({ projeto: f('projeto') })
     case 'metricas':
       return c.verMetricas({ cliente: f('cliente'), projeto: f('projeto'), de: f('de'), ate: f('ate') })
+    case 'contas':
+      return c.listarContasAnuncio()
+    case 'gravar-metricas': {
+      const arquivo = exigir(f('arquivo'), '--arquivo')
+      let dados: Parameters<typeof c.gravarMetricas>[0]
+      try {
+        dados = JSON.parse(readFileSync(arquivo, 'utf8'))
+      } catch (e) {
+        throw new Error(`Não consegui ler o JSON de ${arquivo}: ${(e as Error).message}`)
+      }
+      return c.gravarMetricas(dados)
+    }
     default:
       throw new Error(`Comando desconhecido: ${comando}\n\n${AJUDA}`)
   }
