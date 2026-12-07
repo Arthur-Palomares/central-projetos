@@ -10,8 +10,9 @@ import { SecaoTarefas } from '@/components/tarefas/lista'
 import { LinhaTarefa } from '@/components/tarefas/linha-tarefa'
 import { NovaTarefa } from '@/components/tarefas/nova-tarefa'
 import { Kpi } from '@/components/ui/kpi'
+import { MetricasCompactas } from '@/components/campanhas/compacto'
 import { leve } from '@/lib/cadastro'
-import { dados } from '@/lib/sessao'
+import { dados, metricas } from '@/lib/sessao'
 import { comParams } from '@/lib/url'
 
 type Params = { slug: string }
@@ -40,6 +41,14 @@ export default async function PaginaProjeto({ params, searchParams }: { params: 
     { id: 'geral', nome: clientes.length ? 'Geral' : 'Tarefas abertas', tarefas: lista.filter((t) => !t.cliente_id) },
   ]
   const selecionada = q.t ? ([...abertas, ...concluidas].find((t) => t.id === q.t) ?? (await d.tarefa(q.t).catch(() => null))) : null
+
+  const m = await metricas()
+  const comConta = new Set((await m.contas().catch(() => [])).map((c) => c.cliente_id))
+  const anuncios = (await Promise.all(
+    clientes
+      .filter((c) => comConta.has(c.id) && (!filtroCliente || filtroCliente === c.id))
+      .map(async (c) => ({ clienteId: c.id, cliente: c.nome, r: await m.resumo({ cliente: c.id }).catch(() => null) })),
+  )).filter((x): x is { clienteId: string; cliente: string; r: NonNullable<typeof x.r> } => x.r != null)
 
   const resumo = [
     `${carga?.abertas ?? abertas.length} abertas, ${carga?.atrasadas ?? 0} atrasadas, ${retornos.length} retornos pendentes.`,
@@ -78,6 +87,8 @@ export default async function PaginaProjeto({ params, searchParams }: { params: 
             <Link href={`${caminho}?c=geral`} className="chip" aria-current={filtroCliente === 'geral' ? 'page' : undefined}>Geral</Link>
           </nav>
         )}
+
+        <MetricasCompactas itens={anuncios} />
 
         {lista.length === 0 && <p className="vazio mt-5">Nenhuma tarefa aberta{filtroCliente ? ' aqui' : ''}. Use “Nova tarefa”.</p>}
         {grupos.map((g) => (

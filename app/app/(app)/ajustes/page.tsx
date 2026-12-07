@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import { LogOut } from 'lucide-react'
+import { fmtDataHoraSP, fmtDM } from '@nucleo/datas.ts'
+import { nomeConta, rotuloTipo } from '@nucleo/metricas.ts'
 import { criarSincTrello, situacaoTrello } from '@nucleo/sinc-trello.ts'
+import { ContasAnuncio, type ContaAjuste } from '@/components/campanhas/contas'
 import { sair } from '@/app/login/acoes'
 import { QuadrosTrello } from '@/components/trello/quadros'
 import { SincronizarAgora } from '@/components/trello/sincronizar'
 import { textoSituacao } from '@/components/trello/situacao'
 import { leve } from '@/lib/cadastro'
-import { dados, exigirSessao } from '@/lib/sessao'
+import { dados, exigirSessao, metricas } from '@/lib/sessao'
 import { trelloConfigurado } from '@/lib/trello'
 import { cn } from '@/lib/utils'
 
@@ -18,6 +21,24 @@ export default async function Ajustes() {
   const [cad, quadros, ultima] = await Promise.all([(await dados()).cadastro(), sinc.quadros(), sinc.ultima()])
   const configurado = trelloConfigurado()
   const sit = situacaoTrello(ultima, quadros.some((q) => q.ativo))
+  const m = await metricas()
+  const contas: ContaAjuste[] = await Promise.all((await m.contas({ todas: true })).map(async (c) => {
+    const vistos = await m.tiposVistos(c.id)
+    const tipos = [...vistos, ...c.resultado_principal.filter((t) => !vistos.some((v) => v.tipo === t)).map((t) => ({ tipo: t, rotulo: rotuloTipo(t) }))]
+    return {
+      id: c.id,
+      nome: nomeConta(c),
+      plataforma: c.plataforma === 'meta' ? 'Meta' : 'Google',
+      onde: [cad.proj.get(c.projeto_id)?.nome ?? '?', cad.cli.get(c.cliente_id)?.nome ?? '?'].filter((x, i, a) => a.indexOf(x) === i).join(' · '),
+      ativo: c.ativo,
+      principal: c.resultado_principal,
+      rotulo: c.rotulo_resultado,
+      coletado: c.coletado_ate
+        ? `números até ${fmtDM(c.coletado_ate)}${c.coletado_em ? `, puxados em ${fmtDataHoraSP(c.coletado_em)}` : ''}`
+        : 'ainda sem números',
+      tipos,
+    }
+  }))
   const usuario = ultima?.detalhe?.usuario
   const avisos = ultima?.detalhe?.avisos ?? []
 
@@ -53,6 +74,13 @@ export default async function Ajustes() {
         Ficam de fora os cards em listas com nome de &ldquo;concluído&rdquo; (concluído, done, feito, finalizado, entregue). Card fechado no Trello não conclui
         a tarefa aqui: ela só ganha a marca &ldquo;Fechado no Trello&rdquo;.
       </p>
+
+      <h2 className="titulo-secao" id="contas-anuncio">Contas de anúncio</h2>
+      <p className="text-mut text-sm mb-3">
+        Os números entram pela rotina da manhã do Claude, que só lê o Meta. Aqui você escolhe o que conta como resultado: o custo por resultado usa
+        só os tipos marcados. Campanhas de outro tipo (vídeo, visita ao perfil) continuam aparecendo, mas fora da conta.
+      </p>
+      <ContasAnuncio contas={contas} />
 
       <h2 className="titulo-secao md:hidden">Conta</h2>
       <form action={sair} className="md:hidden">

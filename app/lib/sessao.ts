@@ -2,6 +2,7 @@ import 'server-only'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 import { criarDados } from '@nucleo/dados.ts'
+import { criarMetricas } from '@nucleo/metricas.ts'
 import { criarClienteRest, type Rest } from '@nucleo/supabase-rest.ts'
 import { restDemo } from './demo'
 import { modoDemo, supabaseChavePublicavel, supabaseUrl } from './supabase/env'
@@ -36,6 +37,11 @@ export async function exigirSessao(): Promise<Sessao> {
 /** Operações da Central (nucleo/dados) em nome do Arthur. */
 export async function dados() {
   return criarDados((await exigirSessao()).rest)
+}
+
+/** Métricas de anúncio (etapa 3) em nome do Arthur. */
+export async function metricas() {
+  return criarMetricas((await exigirSessao()).rest)
 }
 
 /** O login só vê dados se for o dono cadastrado em config_central (RLS). */

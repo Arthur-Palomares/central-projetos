@@ -26,6 +26,7 @@ function semente(): Record<string, Linha[]> {
       { id: P.leg, slug: 'legion', nome: 'Legion Elite', sigla: 'LE', cor: '#0891B2', descricao: 'Freela · Rice Davidson · WhatsApp', ordem: 4, ativo: true },
     ],
     clientes: [
+      { id: 'c-iq', slug: 'iquattro-propria', nome: 'IQuattro', projeto_id: P.iq, ativo: true },
       { id: 'c-a', slug: 'injection-a', nome: 'Cliente A', projeto_id: P.inj, ativo: true },
       { id: 'c-b', slug: 'injection-b', nome: 'Cliente B', projeto_id: P.inj, ativo: true },
     ],
@@ -64,12 +65,44 @@ function semente(): Record<string, Linha[]> {
     relatorio_anexos: [
       { id: 'ax1', relatorio_id: 'rel1', tipo: 'html', nome: 'Relatório Cliente A (HTML)', url: 'https://exemplo.com/relatorio', storage_path: null, origem: 'automacao', criado_em: ts(-2) },
     ],
-    metricas_campanha: [],
+    contas_anuncio: [
+      {
+        id: 'ca-demo', projeto_id: P.iq, cliente_id: 'c-iq', plataforma: 'meta', conta_id: '000000000000001', nome: 'CA - IQuattro (demo)', ativo: true,
+        resultado_principal: ['offsite_conversion.fb_pixel_lead', 'offsite_conversion.fb_pixel_custom.LeadComunidade'], rotulo_resultado: 'leads',
+        coletado_ate: d(-1), coletado_em: ts(-0.3),
+      },
+    ],
+    metricas_campanha: metricasDemo(d),
     trello_quadros: [
       { id: 'tq1', quadro_id: 'demo-q1', nome: 'IQuattro · Desenvolvimento', url: 'https://trello.com/b/demo1', projeto_id: P.iq, cliente_id: null, so_meus: true, listas: null, ativo: true, criado_em: ts(-3) },
     ],
     sincronizacoes: [],
   }
+}
+
+/** 28 dias de números de 3 campanhas, com leads, entradas no grupo e vídeo (determinístico). */
+function metricasDemo(d: (n: number) => string): Linha[] {
+  const campanhas = [
+    { id: 'dc1', nome: '[LP FORM] LEADS | ERP', tipo: 'offsite_conversion.fb_pixel_lead', inv: 40, taxa: 0.012 },
+    { id: 'dc2', nome: '[GRUPO WHATSAPP] CONTADORES', tipo: 'offsite_conversion.fb_pixel_custom.LeadComunidade', inv: 20, taxa: 0.6 },
+    { id: 'dc3', nome: '[VIDEO VIEW] PF E RMKT', tipo: 'video_thruplay_watched_actions', inv: 10, taxa: 90 },
+  ]
+  const linhas: Linha[] = []
+  for (let i = 28; i >= 1; i--) {
+    campanhas.forEach((c, k) => {
+      const onda = 1 + 0.35 * Math.sin(i * 1.7 + k)
+      const investimento = Math.round(c.inv * onda * (i <= 7 ? 1.1 : 1) * 100) / 100
+      const valor = c.tipo.startsWith('video') ? Math.round(investimento * c.taxa) : Math.max(0, Math.round(investimento * c.taxa * (1 + 0.5 * Math.cos(i * 2.3 + k)) / (c.tipo.endsWith('lead') ? 0.4 : 1)))
+      const principal = c.tipo.startsWith('video') ? 0 : valor
+      linhas.push({
+        id: `dm-${c.id}-${i}`, conta_anuncio_id: 'ca-demo', projeto_id: 'p-iq', cliente_id: 'c-iq', data: d(-i),
+        campanha_id: c.id, campanha_nome: c.nome, status: 'ACTIVE', investimento,
+        impressoes: Math.round(investimento * 55), cliques: Math.round(investimento * 1.4),
+        resultados: principal, tipo_resultado: c.tipo, resultados_tipo: { [c.tipo]: valor },
+      })
+    })
+  }
+  return linhas
 }
 
 /** Trello falso do modo demonstração: 2 quadros, cards meus, de outra pessoa e já concluídos. */

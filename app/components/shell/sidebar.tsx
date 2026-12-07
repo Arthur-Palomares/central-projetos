@@ -33,9 +33,7 @@ export function Sidebar({ nav }: { nav: DadosNav }) {
       <NavLink href="/caixa"><Inbox className="size-4 text-mut" aria-hidden />Caixa de entrada<Contador n={nav.caixa} tom="acc" /></NavLink>
       <NavLink href="/retornos"><Reply className="size-4 text-mut" aria-hidden />Retornos<Contador n={nav.retornos} tom="bad" /></NavLink>
       <NavLink href="/relatorios"><FileText className="size-4 text-mut" aria-hidden />Relatórios</NavLink>
-      <span className="flex items-center gap-2.5 px-2.5 min-h-9 text-[13.5px] text-mut2" title="Chega na etapa 3">
-        <BarChart3 className="size-4" aria-hidden />Campanhas<span className="ml-auto text-[10.5px]">etapa 3</span>
-      </span>
+      <NavLink href="/campanhas"><BarChart3 className="size-4 text-mut" aria-hidden />Campanhas</NavLink>
       <p className="text-[11px] font-semibold text-mut px-2.5 mt-4 mb-1">Projetos</p>
       {nav.projetos.map((p) => (
         <NavLink key={p.slug} href={`/p/${p.slug}`}>

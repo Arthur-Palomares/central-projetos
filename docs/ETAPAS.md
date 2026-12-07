@@ -55,6 +55,7 @@ Plano (revisado na etapa 0): [2026-12-04-etapa-1-nucleo.md](superpowers/plans/20
   - Protótipo comparado com a base: nada a migrar.
   - Falta o Arthur: conectar o GitHub na Vercel, cadastrar as duas chaves secretas, configurar o login no Supabase e adicionar o conector.
   - Depois disso, o teste de aceite.
+- **Situação em 07/12/2026:** PR #2 mesclado e publicado na Vercel. O Arthur entrou com e-mail e senha e já é o dono. Falta: Conector no claude.ai e no ambiente, e o teste de aceite.
 
 ## Etapa 2: Demandas entrando sozinhas (Trello) 🟨
 
@@ -72,13 +73,18 @@ Plano: [2026-12-05-etapa-2-trello.md](superpowers/plans/2026-12-05-etapa-2-trell
     - criar a chave e o token do Trello e cadastrá-los na Vercel;
     - escolher o quadro em Ajustes;
     - aprovar o horário da rotina da manhã.
+- **Situação em 07/12/2026:** PR #3 mesclado e publicado. Falta: chave e token do Trello na Vercel, escolher o quadro em Ajustes e o teste de aceite.
 
-## Etapa 3: Resultados (métricas e relatórios automáticos) ⬜
+## Etapa 3: Resultados (métricas e relatórios automáticos) 🟨
 
-- Coleta diária de métricas Meta e Google por cliente (`contas_anuncio` → `metricas_campanha`), via cron da Vercel com tokens de API. Google via AdLoop ou API; Meta via API de marketing.
-- Tela **Campanhas** e painel de números na página do cliente (semana vs. anterior).
-- Ferramenta `ver_metricas` no Conector.
-- Rotina semanal do Claude: rascunho de relatório por cliente (texto + PDF + HTML) gravado e anexado, no formato de [automacao-relatorios.md](automacao-relatorios.md), adaptado ao Supabase.
+Plano: [2026-12-07-etapa-3-resultados.md](superpowers/plans/2026-12-07-etapa-3-resultados.md), aprovado em 07/12. Código pronto na branch `etapa-3-resultados`; falta o merge e criar as duas rotinas.
+
+- **Só a conta Meta da IQuattro** (CA - iQuattro Main) por enquanto. Dominit, Injection e Legion entram quando o Arthur tiver acesso. Google fica para depois.
+- **Coleta:** a rotina da manhã do Claude (7h30) lê o Meta pelo conector, só leitura, e grava com `gravar_metricas`. Sem token do Meta na Vercel. Ver [rotina-manha.md](rotina-manha.md).
+- **Resultado principal** por conta (IQuattro: leads do site + LeadComunidade), escolhido em Ajustes → Contas de anúncio. Vale também para os dias já gravados.
+- **App:** tela **Campanhas** (cartões, investimento por dia, tabela por campanha, 7/14/30 dias), cartões compactos na página do projeto, aviso no Hoje quando os números passam de 2 dias.
+- **Conector:** `ver_metricas`, `listar_contas_anuncio` e `gravar_metricas` (17 ferramentas). O `resumo_do_dia` mostra a situação das contas.
+- **Relatório:** rotina de sexta às 8h, rascunho em texto por cliente com conta ativa. Ver [rotina-relatorio.md](rotina-relatorio.md). PDF e HTML ficam para depois.
 - **Teste de aceite:** na sexta, cada cliente ativo tem rascunho com os números certos, e o Claude explica uma variação de custo usando os mesmos dados da tela.
 
 ## Etapa 4: WhatsApp (só leitura) ⬜

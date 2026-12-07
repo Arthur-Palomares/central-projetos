@@ -65,8 +65,8 @@ describe('rota do Conector (/api/mcp/[token])', () => {
     expect(r.status).toBe(200)
     const nomes = (await ler(r)).result.tools.map((t: { name: string }) => t.name).sort()
     expect(nomes).toEqual([
-      'atualizar_tarefa', 'classificar_item_caixa', 'criar_retorno', 'criar_tarefa', 'listar_caixa', 'listar_retornos',
-      'listar_tarefas', 'mandar_para_caixa', 'resolver_retorno', 'resumo_do_dia', 'salvar_relatorio', 'sincronizar_trello',
+      'atualizar_tarefa', 'classificar_item_caixa', 'criar_retorno', 'criar_tarefa', 'gravar_metricas', 'listar_caixa',
+      'listar_contas_anuncio', 'listar_retornos', 'listar_tarefas', 'mandar_para_caixa', 'resolver_retorno', 'resumo_do_dia', 'salvar_relatorio', 'sincronizar_trello',
       'ver_metricas', 'ver_projeto', 'ver_relatorio',
     ])
   })
@@ -89,6 +89,20 @@ describe('rota do Conector (/api/mcp/[token])', () => {
     expect(r2.result.content[0].text).toMatch(/nada novo/)
     const caixa = await ler(await chamar(TOKEN, 'tools/call', { name: 'listar_caixa', arguments: { projeto: 'iquattro' } }))
     expect(caixa.result.content[0].text).toContain('Corrigir checkout no Safari')
+  })
+
+  it('métricas (modo demonstração): lista a conta, lê a semana e grava sem duplicar', async () => {
+    const contas = await ler(await chamar(TOKEN, 'tools/call', { name: 'listar_contas_anuncio', arguments: {} }))
+    expect(contas.result.content[0].text).toContain('CA - IQuattro (demo) (Meta 000000000000001) · IQuattro › IQuattro')
+    const m = await ler(await chamar(TOKEN, 'tools/call', { name: 'ver_metricas', arguments: { cliente: 'iquattro', projeto: 'iquattro' } }))
+    expect(m.result.isError).toBeFalsy()
+    expect(m.result.content[0].text).toMatch(/investidos · \d+ leads · R\$ [\d.,]+ por lead/)
+    expect(m.result.content[0].text).toContain('ThruPlays (não conta como lead)')
+    const ontem = new Date(Date.now() - 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    const args = { conta: '000000000000001', de: ontem, ate: ontem, linhas: [{ data: ontem, campanha_id: 'dc1', investimento: 12.5, resultados: { 'actions:offsite_conversion.fb_pixel_lead': 2 } }] }
+    await chamar(TOKEN, 'tools/call', { name: 'gravar_metricas', arguments: args })
+    const g = await ler(await chamar(TOKEN, 'tools/call', { name: 'gravar_metricas', arguments: args }))
+    expect(g.result.content[0].text).toContain('1 linha, 1 campanha, R$ 12,50, 2 leads.')
   })
 
   it('erro de regra volta como isError com a mensagem do núcleo', async () => {

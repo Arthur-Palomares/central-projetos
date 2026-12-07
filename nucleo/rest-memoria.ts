@@ -1,7 +1,7 @@
 // Banco em memória que imita o pedaço do PostgREST usado pelo núcleo.
 // Para testes e para o modo demonstração do app: entende filtros eq., neq., lt., lte.,
 // gt., gte., in.(...), ilike.*x* e is.null, order=col[.asc|.desc][.nullsfirst|.nullslast],
-// e a função classificar_item_caixa (espelho da 0005).
+// e as funções classificar_item_caixa (espelho da 0005) e gravar_metricas (0006).
 import { randomUUID } from 'node:crypto'
 import type { Rest } from './supabase-rest.ts'
 
@@ -93,6 +93,7 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
     },
     async rpc(fn, args) {
       chamadas.push({ metodo: 'RPC', tabela: fn, corpo: args })
+      if (fn === 'gravar_metricas') return gravarMetricas(args as { p_conta: string; p_de: string; p_ate: string; p_linhas: Linha[] }) as never
       if (fn !== 'classificar_item_caixa') throw new Error(`rpc não suportada no teste: ${fn}`)
       return classificar(args as { p_item: string; p_destino: string; p_dados: Linha }) as never
     },
@@ -125,6 +126,32 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
       return { destino: 'descartar', id: p_item }
     }
     throw new Error('Destino inválido: use tarefa, retorno ou descartar.')
+  }
+  /** Espelho em JS de public.gravar_metricas (supabase/migrations/0006). */
+  function gravarMetricas({ p_conta, p_de, p_ate, p_linhas }: { p_conta: string; p_de: string; p_ate: string; p_linhas: Linha[] }) {
+    const conta = t('contas_anuncio').find((c) => c.id === p_conta)
+    if (!conta) throw new Error('Conta de anúncio não encontrada.')
+    if (!conta.ativo) throw new Error(`A conta ${conta.nome ?? conta.conta_id} está desativada na Central.`)
+    tabelas.metricas_campanha = t('metricas_campanha').filter(
+      (l) => !(l.conta_anuncio_id === p_conta && String(l.data) >= p_de && String(l.data) <= p_ate),
+    )
+    let investimento = 0
+    for (const l of p_linhas ?? []) {
+      if (String(l.data) < p_de || String(l.data) > p_ate) throw new Error(`Linha fora do período (${p_de} a ${p_ate}): ${l.data}.`)
+      t('metricas_campanha').push({
+        id: randomUUID(), conta_anuncio_id: p_conta, projeto_id: conta.projeto_id, cliente_id: conta.cliente_id,
+        resultados_tipo: {}, ...l,
+      })
+      investimento += Number(l.investimento ?? 0)
+    }
+    const ate = conta.coletado_ate && String(conta.coletado_ate) > p_ate ? conta.coletado_ate : p_ate
+    Object.assign(conta, { coletado_ate: ate, coletado_em: new Date().toISOString() })
+    t('sincronizacoes').push({
+      id: randomUUID(), fonte: 'meta', inicio: new Date().toISOString(), fim: new Date().toISOString(),
+      criadas: (p_linhas ?? []).length, atualizadas: 0, erro: null,
+      detalhe: { conta: conta.conta_id, de: p_de, ate: p_ate, investimento },
+    })
+    return { linhas: (p_linhas ?? []).length, investimento, de: p_de, ate: p_ate }
   }
   return { rest, tabelas, chamadas }
 }

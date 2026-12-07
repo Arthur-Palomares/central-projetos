@@ -14,6 +14,8 @@ Tudo passa pelo **Conector da Central** (servidor MCP `central`). Nada é enviad
 
 ## Passos da automação
 
+A rotina de sexta (etapa 3) está em [rotina-relatorio.md](rotina-relatorio.md): os números vêm de `ver_metricas`, nunca digitados à mão.
+
 1. **Gerar o conteúdo.** Números da semana, o que foi feito e o plano da próxima.
 2. **Publicar o HTML** (opcional), por exemplo como um artifact do Claude, e pegar o link `https://`.
 3. **Gravar** com `salvar_relatorio`:
@@ -44,5 +46,5 @@ Tudo passa pelo **Conector da Central** (servidor MCP `central`). Nada é enviad
 - **`feito` e `proxima`:** um item por linha. O "Copiar texto" do app junta item a item no formato do WhatsApp.
 - **Primeiro relatório da semana:** criado pelo app, ele já vem com o "o que fizemos" igual ao "próxima semana" da semana anterior.
 - **Anexos pela automação:** só por link `https://`. O tipo `html` exige link; o `pdf` também, quando vem da automação.
-- **PDF como arquivo:** o Arthur anexa no app (vai para o armazenamento privado do Supabase e abre por link temporário). O envio automático de PDF entra na etapa 3.
+- **PDF como arquivo:** o Arthur anexa no app (vai para o armazenamento privado do Supabase e abre por link temporário). O PDF automático fica para depois da etapa 3.
 - **Cliente:** o cliente precisa ser do projeto informado; o servidor recusa cliente de outro projeto.
