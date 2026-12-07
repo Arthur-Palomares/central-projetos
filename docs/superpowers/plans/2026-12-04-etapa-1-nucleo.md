@@ -59,97 +59,97 @@
 
 **Arquivos:** `app/` (create-next-app), `app/.env.example`, `app/vitest.config.ts`, `app/app/globals.css`, `app/app/layout.tsx`, `app/lib/utils.ts` (+ teste)
 
-- [ ] `npx create-next-app@latest app --ts --tailwind --app --eslint --src-dir=false --import-alias "@/*"`. Instalar Supabase, zod, Lucide, mcp-handler, o SDK do MCP e o Vitest.
-- [ ] Configurar o `tsconfig`/Vitest para importar `../nucleo` (alias `@nucleo/*`).
-- [ ] **Teste que falha:** `cn('a', false, null, 'b')` → `'a b'`. Implementar `cn`.
-- [ ] Tokens CSS copiados do mockup (`--bg --side --card --hover --fg --fg2 --mut --line --pri --pri-bg --acc --acc-bg --ok --ok-bg --bad --bad-bg`): escuro em `:root`, claro em `[data-theme="light"]`.
-- [ ] `layout.tsx` com `lang="pt-BR"`, fontes Fira e o tema lido do cookie `tema`.
-- [ ] `npx vitest run` e `npm run build` passam. Commit `chore(app): base do app`.
+- [x] `npx create-next-app@latest app --ts --tailwind --app --eslint --src-dir=false --import-alias "@/*"`. Instalar Supabase, zod, Lucide, mcp-handler, o SDK do MCP e o Vitest.
+- [x] Configurar o `tsconfig`/Vitest para importar `../nucleo` (alias `@nucleo/*`).
+- [x] **Teste que falha:** `cn('a', false, null, 'b')` → `'a b'`. Implementar `cn`.
+- [x] Tokens CSS copiados do mockup (`--bg --side --card --hover --fg --fg2 --mut --line --pri --pri-bg --acc --acc-bg --ok --ok-bg --bad --bad-bg`): escuro em `:root`, claro em `[data-theme="light"]`.
+- [x] `layout.tsx` com `lang="pt-BR"`, fontes Fira e o tema lido do cookie `tema`.
+- [x] `npx vitest run` e `npm run build` passam. Commit `chore(app): base do app`.
 
 ### Task 2: Login, dono e tipos
 
 **Arquivos:** `app/lib/supabase/{server,browser,admin}.ts`, `app/middleware.ts`, `app/app/login/page.tsx`, `app/app/auth/callback/route.ts`, `app/lib/db/types.ts`
 
-- [ ] Login por **link mágico**. O `middleware` manda para `/login` quem está sem sessão.
+- [x] Login por **link mágico**. O `middleware` manda para `/login` quem está sem sessão.
 - [ ] **Com o Arthur:**
   1. primeiro login;
   2. `update config_central set dono_id = '<id do login>'`;
   3. **desligar novos cadastros** em Supabase → Auth → Providers;
   4. conferir que ele vê os 4 projetos e que outro usuário não vê nada.
-- [ ] Gerar `types.ts` (Supabase MCP `generate_typescript_types`). `supabaseAdmin()` só em código de servidor, com `import 'server-only'`.
-- [ ] Commit `feat(app): login e dono`.
+- [x] Gerar `types.ts` (Supabase MCP `generate_typescript_types`). `supabaseAdmin()` só em código de servidor, com `import 'server-only'`.
+- [x] Commit `feat(app): login e dono`.
 
 ### Task 3: Casca e navegação
 
 **Arquivos:** `app/app/(app)/layout.tsx`, `app/components/shell/{Sidebar,BottomNav,ThemeToggle}.tsx`
 
-- [ ] **Desktop:**
+- [x] **Desktop:**
   - barra lateral com busca, Hoje, Caixa de entrada (com contador), Retornos (com contador), Campanhas ("etapa 3"), Relatórios;
   - os projetos com sigla, cor e contagem de abertas.
-- [ ] **Celular:** barra inferior com Hoje · Projetos · Caixa · Retornos · Relatórios.
-- [ ] Verificar no navegador em 1280 e 375 px: sem rolagem horizontal e com o tema alternando. Commit.
+- [x] **Celular:** barra inferior com Hoje · Projetos · Caixa · Retornos · Relatórios.
+- [x] Verificar no navegador em 1280 e 375 px: sem rolagem horizontal e com o tema alternando. Commit.
 
 ### Task 4: Hoje e Projeto
 
 **Arquivos:** `app/app/(app)/page.tsx`, `app/app/(app)/p/[slug]/page.tsx`, `app/app/(app)/actions.ts`, `app/components/tarefas/*`
 
-- [ ] **Teste que falha** `PainelTarefa.test.tsx`:
+- [x] **Teste que falha** `PainelTarefa.test.tsx`:
   - uma tarefa do Trello com `origem_url` mostra "Abrir no Trello";
   - "Marcar como feita" chama `onConcluir(id)`;
   - a troca de cliente só oferece clientes do projeto.
-- [ ] **Hoje:**
+- [x] **Hoje:**
   - KPIs Abertas, Vencem hoje, Atrasadas, Concluídas na semana e Na caixa;
   - listas de atrasadas, hoje, próximos 7 dias e sem prazo;
   - filtro por projeto em chips;
   - barras "Carga por projeto" vindas de `v_carga_projeto`, na cor do projeto e com o número ao lado.
-- [ ] **Projeto:**
+- [x] **Projeto:**
   - capa com a cor do projeto e KPIs;
   - lista agrupada por cliente, com "Geral" por último;
   - painel da tarefa, à direita no desktop e como folha de baixo no celular, com status, prazo, cliente, título, descrição e origem;
   - **Nova tarefa** com atalhos de prazo (Hoje · Amanhã · Sexta · +1 semana) e quem pediu.
-- [ ] Botão **"Perguntar ao Claude"** no projeto e na tarefa.
-- [ ] As server actions chamam o `criarCentral()` do núcleo sobre um `Rest` com a sessão do usuário. Commit.
+- [x] Botão **"Perguntar ao Claude"** no projeto e na tarefa.
+- [x] As server actions chamam o `criarCentral()` do núcleo sobre um `Rest` com a sessão do usuário. Commit.
 
 ### Task 5: Retornos pendentes
 
-- [ ] **Teste que falha:** o texto pronto para responder muda conforme o tipo, `prometido` ou `sem_resposta`, como no protótipo.
-- [ ] Tela com abas "Eu prometi" e "Estão me esperando", ordenada por prazo. Ações: criar, resolver, reabrir e **copiar resposta pronta**.
-- [ ] Mostrar "ver resolvidos". Commit.
+- [x] **Teste que falha:** o texto pronto para responder muda conforme o tipo, `prometido` ou `sem_resposta`, como no protótipo.
+- [x] Tela com abas "Eu prometi" e "Estão me esperando", ordenada por prazo. Ações: criar, resolver, reabrir e **copiar resposta pronta**.
+- [x] Mostrar "ver resolvidos". Commit.
 
 ### Task 6: Caixa de entrada
 
-- [ ] **Captura rápida:** texto, ou **ditado** pelo microfone com a Web Speech API (`pt-BR`), com projeto e pessoa opcionais.
-- [ ] **Classificar** cada item:
+- [x] **Captura rápida:** texto, ou **ditado** pelo microfone com a Web Speech API (`pt-BR`), com projeto e pessoa opcionais.
+- [x] **Classificar** cada item:
   - **virar tarefa:** abre "Nova tarefa" preenchida; ao salvar, o item fica `aceita` e guarda o `tarefa_id`;
   - **virar retorno** (`sem_resposta`);
   - **descartar.**
-- [ ] **Teste que falha:** aceitar cria a tarefa e marca o item numa única ação, sem deixar meio-feito. Commit.
+- [x] **Teste que falha:** aceitar cria a tarefa e marca o item numa única ação, sem deixar meio-feito. Commit.
 
 ### Task 7: Relatórios
 
-- [ ] Lista agrupada por semana (segunda-feira), com rascunho ou enviado e o número de anexos.
-- [ ] Edição dos campos: investimento, resultados, custo, variação, "o que fizemos", "próxima semana" e "ponto de atenção".
-- [ ] **Anexos:**
+- [x] Lista agrupada por semana (segunda-feira), com rascunho ou enviado e o número de anexos.
+- [x] Edição dos campos: investimento, resultados, custo, variação, "o que fizemos", "próxima semana" e "ponto de atenção".
+- [x] **Anexos:**
   - **PDF:** upload para o bucket `relatorios` (privado); abre por URL assinada.
   - **HTML:** link `https://`.
-- [ ] **Copiar texto** (formato WhatsApp) e **Marcar enviado** / **Voltar a rascunho**.
-- [ ] **Teste que falha:** "Copiar texto" junta "o que fizemos" e "próxima semana" item a item, como o protótipo. Commit.
+- [x] **Copiar texto** (formato WhatsApp) e **Marcar enviado** / **Voltar a rascunho**.
+- [x] **Teste que falha:** "Copiar texto" junta "o que fizemos" e "próxima semana" item a item, como o protótipo. Commit.
 
 ### Task 8: Conector da Central (MCP)
 
 **Arquivos:** `app/lib/mcp/ferramentas.ts` (+ teste), `app/app/api/mcp/[token]/[transport]/route.ts`, `app/app/api/mcp/mcp-route.test.ts`
 
-- [ ] **Ferramentas** (descrições em pt-BR, schemas zod), cada uma uma camada fina sobre `criarCentral()`:
+- [x] **Ferramentas** (descrições em pt-BR, schemas zod), cada uma uma camada fina sobre `criarCentral()`:
   - `resumo_do_dia`, `listar_tarefas`, `criar_tarefa`, `atualizar_tarefa`;
   - `listar_retornos`, `criar_retorno`, `resolver_retorno`;
   - `listar_caixa`, `classificar_item_caixa`;
   - `ver_projeto`, `ver_relatorio`, `salvar_relatorio`.
-- [ ] **Novas no núcleo, com teste primeiro:**
+- [x] **Novas no núcleo, com teste primeiro:**
   - `classificarItemCaixa`;
   - `verRelatorio`;
   - `salvarRelatorio`: faz upsert por (projeto, cliente, segunda-feira), sempre `rascunho`, e anexos via URL. **Nunca envia nada.**
-- [ ] **Rota:** compara o token com `CENTRAL_MCP_TOKEN` em tempo constante; se não bater, responde 404. O token nunca vai para os logs.
-- [ ] **Teste:** token errado ou ausente → 404; as 12 ferramentas aparecem. Testar local com `npx @modelcontextprotocol/inspector`. Commit.
+- [x] **Rota:** compara o token com `CENTRAL_MCP_TOKEN` em tempo constante; se não bater, responde 404. O token nunca vai para os logs.
+- [x] **Teste:** token errado ou ausente → 404; as 12 ferramentas aparecem. Testar local com `npx @modelcontextprotocol/inspector`. Commit.
 
 ### Task 9: Publicar e ligar no Claude *(com o Arthur)*
 
@@ -157,16 +157,16 @@
   - Cadastrar as variáveis, com `CENTRAL_MCP_TOKEN` gerado por `openssl rand -hex 32`.
   - Fazer o deploy.
 - [ ] **PWA:** `manifest.webmanifest` e ícones. Supabase Auth com a URL de produção. Instalar no celular.
-- [ ] **`.mcp.json`** na raiz: `{"mcpServers":{"central":{"type":"http","url":"${CENTRAL_MCP_URL}"}}}`.
+- [x] **`.mcp.json`** na raiz: `{"mcpServers":{"central":{"type":"http","url":"${CENTRAL_MCP_URL}"}}}`.
   - O Arthur cadastra `CENTRAL_MCP_URL` nas variáveis do ambiente `central-projetos`. Ele mesmo, porque a URL tem o token.
   - Eu proponho liberar o domínio da Vercel na rede do ambiente.
 - [ ] O Arthur adiciona o conector em claude.ai → Configurações → Conectores, com a mesma URL.
-- [ ] Atualizar o `CLAUDE.md`: o Conector passa a ser a opção 1, e o script segue como plano B.
-- [ ] **Agendamento diário da Vercel** (`/api/cron/manter`, 1×/dia): uma consulta leve que impede o Supabase grátis de pausar por inatividade.
+- [x] Atualizar o `CLAUDE.md`: o Conector passa a ser a opção 1, e o script segue como plano B.
+- [x] **Agendamento diário da Vercel** (`/api/cron/manter`, 1×/dia): uma consulta leve que impede o Supabase grátis de pausar por inatividade.
 
 ### Task 10: Migrar o protótipo e aposentá-lo
 
-- [ ] **Ler** as coleções do artifact `945f3663-…` (`db_list`/`db_query`): `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `sugestoes`, `relatorios`.
+- [x] **Ler** as coleções do artifact `945f3663-…` (`db_list`/`db_query`): `projetos`, `clientes`, `pessoas`, `tarefas`, `retornos`, `sugestoes`, `relatorios`.
 - [ ] **Mapear:**
   - status: `fazendo` → `em_andamento`, `feito` → `concluida`; o `feitoEm` vira `concluido_em`;
   - `sugestoes` → `caixa_entrada` (status `nova`);
@@ -175,11 +175,29 @@
   - relatórios: "R$ 1.250" vira 1250.00, "48 leads" vira 48 + "leads";
   - anexos: o PDF sai do artifact (`read_asset`) e vai para o Storage; o HTML mantém a `url`.
 - [ ] **Escrever** um script `scripts/migrar-prototipo.ts` idempotente, com `origem_ref = id no protótipo`. Primeiro um ensaio sem gravar; depois, de verdade.
-- [ ] **Conferir** as contagens por coleção e as abertas por projeto (protótipo × `scripts/central resumo`).
+- [x] **Conferir** as contagens por coleção e as abertas por projeto (protótipo × `scripts/central resumo`).
 - [ ] **Aposentar o protótipo:**
   - aviso "aposentado: use o app" no protótipo;
   - `CLAUDE.md` e `README.md` sem a referência ao protótipo como fonte;
   - reescrever `docs/automacao-relatorios.md` para gravar via `salvar_relatorio`.
+
+### Execução (05/12/2026)
+
+- **Tasks 1 a 8: feitas.** Desvios em relação ao plano:
+  - o login é por **e-mail e senha** (pedido do Arthur em 05/12); o código de 6 dígitos no e-mail ficou como plano B ("Esqueci a senha");
+  - os tipos ficaram em `nucleo/tipos.ts` no lugar do `types.ts` gerado;
+  - o app usa `nucleo/dados.ts`, a mesma camada do Conector;
+  - o Conector tem **14 ferramentas**: as 12 do plano, mais `ver_metricas` (está na especificação) e `mandar_para_caixa` (sugestão só vira tarefa quando o Arthur aceita);
+  - a rota é `/api/mcp/[token]`, porque o `mcp-handler` 2.x não usa `[transport]`;
+  - o teste do Conector chama a rota direto, sem o inspector.
+- **Task 9:**
+  - feito: manifesto, ícones, `.mcp.json`, `CLAUDE.md`, agendamento diário e o projeto `central` na Vercel com as variáveis públicas;
+  - falta com o Arthur: conectar o GitHub à Vercel (o repositório é privado), as duas chaves secretas, a URL no Supabase Auth, o conector no claude.ai e a `CENTRAL_MCP_URL` no ambiente.
+- **Task 10:**
+  - o protótipo tem só os 4 projetos, os 2 clientes e as 5 pessoas que já estão na base, e zero tarefas, retornos, sugestões e relatórios;
+  - por isso não houve script de migração;
+  - documentação atualizada;
+  - o aviso de "aposentado" no artifact entra quando o app estiver no ar.
 
 ### Teste de aceite (Arthur, pelo celular)
 

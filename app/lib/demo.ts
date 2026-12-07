@@ -1,0 +1,106 @@
+import 'server-only'
+import { hojeSP, segundaDaSemana, somarDias } from '@nucleo/datas.ts'
+import { criarRestMemoria } from '@nucleo/rest-memoria.ts'
+import type { Rest } from '@nucleo/supabase-rest.ts'
+
+// Modo demonstração (CENTRAL_DEMO=1, só fora de produção): dados de exemplo em memória,
+// para ver e testar as telas sem login e sem tocar na base real.
+
+type Linha = Record<string, unknown>
+const G = globalThis as unknown as { __centralDemo?: Rest }
+
+function semente(): Record<string, Linha[]> {
+  const h = hojeSP()
+  const d = (n: number) => somarDias(h, n)
+  const ts = (n: number) => new Date(Date.now() + n * 864e5).toISOString()
+  const P = { iq: 'p-iq', dom: 'p-dom', inj: 'p-inj', leg: 'p-leg' }
+  const seg = segundaDaSemana(h)
+  return {
+    config_central: [{ id: 1 }],
+    projetos: [
+      { id: P.iq, slug: 'iquattro', nome: 'IQuattro', sigla: 'IQ', cor: '#EA580C', descricao: 'Freela grande · Flávio e Gustavo · Trello', ordem: 1, ativo: true },
+      { id: P.dom, slug: 'dominit', nome: 'Dominit', sigla: 'D', cor: '#16A34A', descricao: 'Emprego principal (TI) · Eduardo · WhatsApp', ordem: 2, ativo: true },
+      { id: P.inj, slug: 'injection', nome: 'Injection', sigla: 'IN', cor: '#7C3AED', descricao: 'Sociedade com o Marcos · vários clientes', ordem: 3, ativo: true },
+      { id: P.leg, slug: 'legion', nome: 'Legion Elite', sigla: 'LE', cor: '#0891B2', descricao: 'Freela · Rice Davidson · WhatsApp', ordem: 4, ativo: true },
+    ],
+    clientes: [
+      { id: 'c-a', slug: 'injection-a', nome: 'Cliente A', projeto_id: P.inj, ativo: true },
+      { id: 'c-b', slug: 'injection-b', nome: 'Cliente B', projeto_id: P.inj, ativo: true },
+    ],
+    pessoas: [
+      { id: 'pe-flavio', nome: 'Flávio', projeto_id: P.iq },
+      { id: 'pe-gustavo', nome: 'Gustavo', projeto_id: P.iq },
+      { id: 'pe-eduardo', nome: 'Eduardo', projeto_id: P.dom },
+      { id: 'pe-marcos', nome: 'Marcos Brito', projeto_id: P.inj },
+      { id: 'pe-rice', nome: 'Rice Davidson', projeto_id: P.leg },
+    ],
+    tarefas: [
+      { id: 't1', titulo: 'Recarregar saldo do Meta', projeto_id: P.inj, cliente_id: 'c-a', status: 'a_fazer', prazo: d(-1), pediu_id: 'pe-marcos', origem: 'whatsapp', mensagem_origem: 'Arthur, o saldo do Cliente A acaba amanhã, consegue recarregar?', criado_em: ts(-3) },
+      { id: 't2', titulo: 'Subir campanha de fim de ano', projeto_id: P.leg, cliente_id: null, status: 'em_andamento', prazo: h, pediu_id: 'pe-rice', origem: 'reuniao', criado_em: ts(-2) },
+      { id: 't3', titulo: 'Ajustar layout da página de login', projeto_id: P.iq, cliente_id: null, status: 'a_fazer', prazo: h, pediu_id: 'pe-flavio', origem: 'trello', origem_url: 'https://trello.com/c/exemplo', criado_em: ts(-4) },
+      { id: 't4', titulo: 'Novos criativos de dezembro', projeto_id: P.inj, cliente_id: 'c-b', status: 'a_fazer', prazo: d(3), pediu_id: 'pe-marcos', origem: 'whatsapp', criado_em: ts(-1) },
+      { id: 't5', titulo: 'Backup do servidor de arquivos', projeto_id: P.dom, cliente_id: null, status: 'aguardando', prazo: d(2), pediu_id: 'pe-eduardo', origem: 'whatsapp', descricao: 'Esperando o Eduardo liberar o acesso.', criado_em: ts(-5) },
+      { id: 't6', titulo: 'Revisar palavras negativas', projeto_id: P.inj, cliente_id: null, status: 'a_fazer', prazo: d(5), pediu_id: null, origem: 'manual', criado_em: ts(-1) },
+      { id: 't7', titulo: 'Documentar API de pedidos', projeto_id: P.iq, cliente_id: null, status: 'a_fazer', prazo: null, pediu_id: 'pe-gustavo', origem: 'trello', criado_em: ts(-6) },
+      { id: 't8', titulo: 'Relatório semanal do Rice', projeto_id: P.leg, cliente_id: null, status: 'a_fazer', prazo: d(10), pediu_id: 'pe-rice', origem: 'claude', criado_em: ts(-1) },
+      { id: 't9', titulo: 'Trocar o roteador da recepção', projeto_id: P.dom, cliente_id: null, status: 'concluida', prazo: d(-1), pediu_id: 'pe-eduardo', origem: 'whatsapp', concluido_em: ts(-1), criado_em: ts(-4) },
+      { id: 't10', titulo: 'Configurar pixel no site novo', projeto_id: P.inj, cliente_id: 'c-a', status: 'concluida', prazo: d(-2), pediu_id: 'pe-marcos', origem: 'manual', concluido_em: ts(-2), criado_em: ts(-6) },
+    ],
+    retornos: [
+      { id: 'r1', tipo: 'prometido', assunto: 'Orçamento do site novo', projeto_id: P.leg, cliente_id: null, pessoa_id: 'pe-rice', prazo: d(1), status: 'aberto', criado_em: ts(-3) },
+      { id: 'r2', tipo: 'sem_resposta', assunto: 'Acesso ao Business Manager', projeto_id: P.inj, cliente_id: 'c-a', pessoa_id: 'pe-marcos', prazo: null, status: 'aberto', criado_em: ts(-5) },
+      { id: 'r3', tipo: 'sem_resposta', assunto: 'Prazo da migração do e-mail', projeto_id: P.dom, cliente_id: null, pessoa_id: 'pe-eduardo', prazo: d(-1), status: 'aberto', criado_em: ts(-2) },
+    ],
+    caixa_entrada: [
+      { id: 'cx1', texto: 'Marcos: o Cliente B quer testar anúncio de carrossel na semana que vem, dá pra preparar?', projeto_id: P.inj, cliente_id: 'c-b', pessoa_id: 'pe-marcos', origem: 'whatsapp', status: 'nova', criado_em: ts(-0.2) },
+      { id: 'cx2', texto: 'Lembrar de pedir ao Flávio o acesso ao staging', projeto_id: P.iq, cliente_id: null, pessoa_id: null, origem: 'audio', status: 'nova', criado_em: ts(-0.5) },
+    ],
+    relatorios: [
+      { id: 'rel1', projeto_id: P.inj, cliente_id: 'c-a', semana: somarDias(seg, -7), investimento: 1250, resultados: 48, tipo_resultado: 'leads', custo_por_resultado: 26.04, variacao_pct: -12, feito: 'Pausei 2 anúncios com custo alto\nSubi 3 criativos novos\nAjustei o público para 25–45', proxima: 'Testar oferta de dezembro\nNovo público de remarketing', atencao: null, resumo: null, status: 'enviado', enviado_em: ts(-2), criado_em: ts(-6) },
+      { id: 'rel2', projeto_id: P.leg, cliente_id: null, semana: seg, investimento: 980, resultados: 31, tipo_resultado: 'leads', custo_por_resultado: 31.61, variacao_pct: 8, feito: 'Revisei a segmentação\nTroquei o criativo principal', proxima: 'Campanha de fim de ano', atencao: 'O saldo acaba dia 10.', resumo: null, status: 'rascunho', enviado_em: null, criado_em: ts(-1) },
+    ],
+    relatorio_anexos: [
+      { id: 'ax1', relatorio_id: 'rel1', tipo: 'html', nome: 'Relatório Cliente A (HTML)', url: 'https://exemplo.com/relatorio', storage_path: null, origem: 'automacao', criado_em: ts(-2) },
+    ],
+    metricas_campanha: [],
+  }
+}
+
+/** Calcula v_carga_projeto como a view do banco, a partir das tabelas em memória. */
+function comView(base: Rest, tabelas: Record<string, Linha[]>): Rest {
+  return {
+    ...base,
+    // O banco preenche concluido_em por gatilho; aqui imitamos.
+    async patch(tabela, filtros, corpo) {
+      if (tabela === 'tarefas' && 'status' in corpo) {
+        corpo = { ...corpo, concluido_em: corpo.status === 'concluida' ? new Date().toISOString() : null }
+      }
+      return base.patch(tabela, filtros, corpo)
+    },
+    async get(tabela, params = {}) {
+      if (tabela !== 'v_carga_projeto') return base.get(tabela, params)
+      const h = hojeSP()
+      const linhas = tabelas.projetos.map((p) => {
+        const ts = tabelas.tarefas.filter((t) => t.projeto_id === p.id && t.status !== 'concluida')
+        return {
+          id: p.id, slug: p.slug, nome: p.nome, cor: p.cor, ordem: p.ordem,
+          abertas: ts.length,
+          atrasadas: ts.filter((t) => t.prazo && String(t.prazo) < h).length,
+          vencem_hoje: ts.filter((t) => t.prazo === h).length,
+          aguardando: ts.filter((t) => t.status === 'aguardando').length,
+          retornos_abertos: tabelas.retornos.filter((r) => r.projeto_id === p.id && r.status === 'aberto').length,
+          na_caixa: tabelas.caixa_entrada.filter((c) => c.projeto_id === p.id && c.status === 'nova').length,
+        }
+      })
+      return linhas.filter((l) => !params.id || params.id === `eq.${l.id}`) as never
+    },
+  }
+}
+
+export function restDemo(): Rest {
+  if (!G.__centralDemo) {
+    const db = criarRestMemoria(semente())
+    G.__centralDemo = comView(db.rest, db.tabelas)
+  }
+  return G.__centralDemo
+}

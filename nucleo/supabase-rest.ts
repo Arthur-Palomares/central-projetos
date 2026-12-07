@@ -1,20 +1,25 @@
 // Cliente mínimo da API REST do Supabase (PostgREST), só com fetch.
 //
-// A chave secreta nova (sb_secret_...) vai SÓ no cabeçalho `apikey`. Mandar em
-// `Authorization: Bearer` dá erro de JWT. Na nuvem, o proxy do ambiente
-// `central-projetos` injeta a chave real nesse cabeçalho; por isso, sem chave
+// A chave (secreta sb_secret_... ou publicável sb_publishable_...) vai SÓ no cabeçalho
+// `apikey`. Mandar a chave em `Authorization: Bearer` dá erro de JWT. Na nuvem, o proxy
+// do ambiente `central-projetos` injeta a chave real nesse cabeçalho; por isso, sem chave
 // local, NÃO mandamos o cabeçalho (o proxy não sobrescreve um `apikey` que já exista).
+//
+// No app, quem lê é o Arthur logado: além da chave publicável vai o token da sessão em
+// `Authorization: Bearer <token>`, e a RLS (privado.eh_dono) decide o que ele vê.
 
 export interface Rest {
   get<T = Record<string, unknown>>(tabela: string, params?: Record<string, string>): Promise<T[]>
   post<T = Record<string, unknown>>(tabela: string, corpo: Record<string, unknown>): Promise<T>
   patch<T = Record<string, unknown>>(tabela: string, filtros: Record<string, string>, corpo: Record<string, unknown>): Promise<T[]>
   delete(tabela: string, filtros: Record<string, string>): Promise<number>
+  /** Chama uma função do banco (POST /rest/v1/rpc/<fn>). */
+  rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T>
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
-export function criarClienteRest(opcoes: { url?: string; chave?: string; fetch?: Fetch }): Rest {
+export function criarClienteRest(opcoes: { url?: string; chave?: string; token?: string; fetch?: Fetch }): Rest {
   const base = opcoes.url?.trim().replace(/\/+$/, '')
   if (!base) {
     throw new Error(
@@ -24,6 +29,7 @@ export function criarClienteRest(opcoes: { url?: string; chave?: string; fetch?:
   }
   const host = new URL(base).host
   const chave = opcoes.chave?.trim()
+  const token = opcoes.token?.trim()
   const f: Fetch = opcoes.fetch ?? ((u, i) => fetch(u, i))
 
   async function pedir(metodo: string, tabela: string, params: Record<string, string>, corpo?: unknown) {
@@ -33,6 +39,7 @@ export function criarClienteRest(opcoes: { url?: string; chave?: string; fetch?:
       'User-Agent': 'central-projetos-script',
     }
     if (chave) headers.apikey = chave
+    if (token) headers.Authorization = `Bearer ${token}`
     if (corpo !== undefined) headers['Content-Type'] = 'application/json'
     if (metodo !== 'GET') headers.Prefer = 'return=representation'
 
@@ -52,6 +59,9 @@ export function criarClienteRest(opcoes: { url?: string; chave?: string; fetch?:
         const j = JSON.parse(texto)
         msg = [j.message, j.details, j.hint].filter(Boolean).join(' · ') || texto
       } catch { /* texto puro */ }
+      if (res.status === 401 && token) {
+        throw new Error('Sua sessão expirou. Entre de novo.')
+      }
       if (res.status === 401) {
         throw new Error(
           `Supabase recusou a chave (401): ${msg}. A chave secreta está faltando ou errada: ` +
@@ -81,6 +91,9 @@ export function criarClienteRest(opcoes: { url?: string; chave?: string; fetch?:
     async delete(tabela, filtros) {
       const linhas = await pedir('DELETE', tabela, filtros)
       return Array.isArray(linhas) ? linhas.length : 0
+    },
+    async rpc(fn, args) {
+      return (await pedir('POST', `rpc/${fn}`, {}, args)) as never
     },
   }
 }

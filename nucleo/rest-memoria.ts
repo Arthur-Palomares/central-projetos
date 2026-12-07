@@ -1,5 +1,6 @@
 // Banco em memória que imita o pedaço do PostgREST usado pelo núcleo.
-// Só para testes: entende filtros eq., neq., lt., lte., gt., gte., in.(...) e is.null.
+// Para testes e para o modo demonstração do app: entende filtros eq., neq., lt., lte.,
+// gt., gte., in.(...), ilike.*x* e is.null, e a função classificar_item_caixa (espelho da 0003).
 import { randomUUID } from 'node:crypto'
 import type { Rest } from './supabase-rest.ts'
 
@@ -19,6 +20,10 @@ function casa(linha: Linha, coluna: string, expr: string): boolean {
     case 'gte': return v != null && String(v) >= alvo
     case 'is': return alvo === 'null' ? v == null : v != null
     case 'in': return alvo.replace(/^\(|\)$/g, '').split(',').includes(String(v))
+    case 'ilike': {
+      const re = new RegExp(`^${alvo.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'is')
+      return v != null && re.test(String(v))
+    }
     default: throw new Error(`filtro não suportado no teste: ${expr}`)
   }
 }
@@ -40,7 +45,9 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
   const rest: Rest = {
     async get(tabela, params = {}) {
       chamadas.push({ metodo: 'GET', tabela, params })
-      return filtrar(t(tabela), params).map((l) => ({ ...l })) as never
+      const linhas = filtrar(t(tabela), params)
+      const lim = params.limit ? Number(params.limit) : undefined
+      return linhas.slice(Number(params.offset ?? 0), lim ? Number(params.offset ?? 0) + lim : undefined).map((l) => ({ ...l })) as never
     },
     async post(tabela, corpo) {
       chamadas.push({ metodo: 'POST', tabela, corpo })
@@ -60,6 +67,39 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
       tabelas[tabela] = t(tabela).filter((l) => !alvo.has(l))
       return alvo.size
     },
+    async rpc(fn, args) {
+      chamadas.push({ metodo: 'RPC', tabela: fn, corpo: args })
+      if (fn !== 'classificar_item_caixa') throw new Error(`rpc não suportada no teste: ${fn}`)
+      return classificar(args as { p_item: string; p_destino: string; p_dados: Linha }) as never
+    },
+  }
+
+  /** Espelho em JS de public.classificar_item_caixa (supabase/migrations/0003). */
+  function classificar({ p_item, p_destino, p_dados }: { p_item: string; p_destino: string; p_dados: Linha }) {
+    const item = t('caixa_entrada').find((l) => l.id === p_item)
+    if (!item) throw new Error('Item da caixa de entrada não encontrado.')
+    if (item.status !== 'nova') throw new Error(`Este item já foi classificado (${item.status}).`)
+    const agora = new Date().toISOString()
+    if (p_destino === 'tarefa') {
+      const nova = {
+        id: randomUUID(), criado_em: agora, status: 'a_fazer', ...p_dados,
+        origem: item.origem, origem_ref: item.origem_ref ?? null, origem_url: item.origem_url ?? null, mensagem_origem: item.texto,
+      }
+      t('tarefas').push(nova)
+      Object.assign(item, { status: 'aceita', tarefa_id: nova.id, decidido_em: agora })
+      return { destino: 'tarefa', id: nova.id }
+    }
+    if (p_destino === 'retorno') {
+      const novo = { id: randomUUID(), criado_em: agora, tipo: 'sem_resposta', status: 'aberto', ...p_dados }
+      t('retornos').push(novo)
+      Object.assign(item, { status: 'aceita', retorno_id: novo.id, decidido_em: agora })
+      return { destino: 'retorno', id: novo.id }
+    }
+    if (p_destino === 'descartar') {
+      Object.assign(item, { status: 'descartada', decidido_em: agora })
+      return { destino: 'descartar', id: p_item }
+    }
+    throw new Error('Destino inválido: use tarefa, retorno ou descartar.')
   }
   return { rest, tabelas, chamadas }
 }

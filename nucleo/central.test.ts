@@ -188,4 +188,21 @@ describe('central', () => {
       expect(txt).toContain('R$ 50,00 por resultado')
     })
   })
+  describe('mandarParaCaixa', () => {
+    it('grava na caixa com origem claude e não cria tarefa', async () => {
+      const txt = await central.mandarParaCaixa({ texto: 'Rice pediu criativo novo\nno grupo', projeto: 'legion', pessoa: 'Rice Davidson' })
+      expect(txt).toMatch(/^Mandado para a caixa de entrada: Rice pediu criativo novo · Legion Elite · Rice Davidson \(id: /)
+      expect(txt).toContain('O Arthur decide no app')
+      const [item] = db.tabelas.caixa_entrada
+      expect(item).toMatchObject({ origem: 'claude', status: 'nova', projeto_id: P.leg, pessoa_id: 'pe-rice' })
+      expect(db.tabelas.tarefas).toHaveLength(4)
+    })
+    it('aceita a origem de onde veio (trello, whatsapp) e item sem projeto', async () => {
+      await central.mandarParaCaixa({ texto: 'Card novo no Trello', origem: 'trello' })
+      expect(db.tabelas.caixa_entrada[0]).toMatchObject({ origem: 'trello', projeto_id: null })
+    })
+    it('recusa texto vazio', async () => {
+      await expect(central.mandarParaCaixa({ texto: '  ' })).rejects.toThrow(/Texto/)
+    })
+  })
 })

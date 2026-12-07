@@ -30,6 +30,31 @@ describe('criarClienteRest', () => {
     expect(h.has('authorization')).toBe(false)
   })
 
+  it('com token de sessão (app) manda apikey publicável + Authorization Bearer', async () => {
+    const f = fetchFalso()
+    const rest = criarClienteRest({ url: 'https://abc.supabase.co', chave: 'sb_publishable_x', token: 'jwt.do.arthur', fetch: f })
+    await rest.get('tarefas', {})
+    const h = new Headers(f.mock.calls[0][1]!.headers)
+    expect(h.get('apikey')).toBe('sb_publishable_x')
+    expect(h.get('authorization')).toBe('Bearer jwt.do.arthur')
+  })
+
+  it('401 com token de sessão pede para entrar de novo', async () => {
+    const f = fetchFalso({ status: 401, corpo: { message: 'JWT expired' } })
+    const rest = criarClienteRest({ url: 'https://abc.supabase.co', chave: 'k', token: 't', fetch: f })
+    await expect(rest.get('tarefas', {})).rejects.toThrow(/Entre de novo/)
+  })
+
+  it('rpc chama POST /rest/v1/rpc/<fn> com os argumentos', async () => {
+    const f = fetchFalso({ corpo: { ok: true } })
+    const rest = criarClienteRest({ url: 'https://abc.supabase.co', chave: 'k', fetch: f })
+    const r = await rest.rpc('classificar_item_caixa', { p_item: '1' })
+    expect(r).toEqual({ ok: true })
+    expect(String(f.mock.calls[0][0])).toBe('https://abc.supabase.co/rest/v1/rpc/classificar_item_caixa')
+    expect(f.mock.calls[0][1]!.method).toBe('POST')
+    expect(JSON.parse(String(f.mock.calls[0][1]!.body))).toEqual({ p_item: '1' })
+  })
+
   it('monta a URL com select, filtros e ordem', async () => {
     const f = fetchFalso()
     const rest = criarClienteRest({ url: 'https://abc.supabase.co/', chave: 'k', fetch: f })

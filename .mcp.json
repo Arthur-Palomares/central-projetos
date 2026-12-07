@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "central": {
+      "type": "http",
+      "url": "${CENTRAL_MCP_URL}"
+    }
+  }
+}
