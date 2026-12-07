@@ -1,6 +1,6 @@
 # Rotina do relatório semanal
 
-Etapa 3. Roda **toda sexta às 8h** (São Paulo) e gasta 1 execução agendada por semana.
+Etapa 3. Roda **toda sexta às 7h34** (São Paulo; criada em 07/12 como "Relatório semanal da Central") e gasta 1 execução agendada por semana.
 
 ## O que faz
 - Abre uma conversa nova na nuvem, neste repositório, no ambiente `central-projetos`.

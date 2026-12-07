@@ -3,7 +3,7 @@
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
 - 2026-12-07: **Etapa 3 (código pronto, falta o merge e as rotinas).** Branch `etapa-3-resultados`.
-  - **Decisões do Arthur:** só a conta Meta da IQuattro por enquanto; resultado principal = leads; coleta pela rotina da manhã do Claude com o conector do Meta (só leitura, sem token na Vercel); relatório de sexta 8h em texto; aviso com mais de 2 dias sem número; Google depois.
+  - **Decisões do Arthur:** só a conta Meta da IQuattro por enquanto; resultado principal = leads; coleta pela rotina da manhã do Claude com o conector do Meta (só leitura, sem token na Vercel); relatório de sexta em texto; aviso com mais de 2 dias sem número; Google depois.
   - **Migração `0006`** (aplicada):
     - `contas_anuncio` ganha `resultado_principal`, `rotulo_resultado`, `coletado_ate`, `coletado_em`;
     - `metricas_campanha` ganha `resultados_tipo` (todos os tipos de resultado), `status`, `atualizado_em`;

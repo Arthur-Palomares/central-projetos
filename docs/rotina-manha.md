@@ -1,6 +1,6 @@
 # Rotina da manhã do Claude
 
-Etapas 2 e 3. Roda **todo dia às 7h30** (São Paulo) e gasta 1 execução agendada por dia do plano Pro.
+Etapas 2 e 3. Roda **todo dia às 7h07** (São Paulo; criada em 07/12 como "Rotina da manhã da Central") e gasta 1 execução agendada por dia do plano Pro.
 
 ## O que faz
 - Roda depois da sincronização do Trello, que acontece por volta das 6h.
@@ -11,7 +11,8 @@ Etapas 2 e 3. Roda **todo dia às 7h30** (São Paulo) e gasta 1 execução agend
 
 ## Como é criada
 - Agendamento do Claude Code: uma conversa nova a cada execução, com notificação no celular.
-- Horário: 7h30 em São Paulo, todo dia.
+- Horário: 7h07 em São Paulo, todo dia (fora do minuto cheio, que costuma atrasar).
+- **Conector do Meta Ads:** precisa estar ligado na rotina (claude.ai → Rotinas → Rotina da manhã da Central → conectores). Sem ele, a rotina segue com o resumo e avisa que os números não foram atualizados.
 - Para mudar o horário ou pausar, é só pedir numa conversa.
 
 ## Coleta do Meta (passo 2 da rotina)

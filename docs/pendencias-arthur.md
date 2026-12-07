@@ -11,6 +11,10 @@ Nunca cole chave, token ou senha no chat. Elas vão direto na Vercel ou no Supab
 
 ---
 
+## Etapa 3 (07/12)
+- **Ligar o conector do Meta Ads na rotina da manhã.** No claude.ai: Rotinas (ou Code → Agendamentos) → **Rotina da manhã da Central** → Conectores → marque **Meta Ads**. Sem isso a rotina roda, mas não atualiza os números. (Eu não consigo ligar conector numa rotina por aqui.)
+- **Teste de aceite na sexta 11/12:** depois das 7h34, abra o app → Relatórios. Tem que haver o rascunho da IQuattro com os números iguais aos da tela Campanhas. Pergunte ao Claude por que o custo por lead mudou: ele tem que explicar com os mesmos números.
+
 ## Hoje (pelo celular, ~10 min)
 
 1. **Teste de aceite da etapa 0:**
@@ -104,5 +108,4 @@ Nunca cole chave, token ou senha no chat. Elas vão direto na Vercel ou no Supab
 - Aponta o PR #3 para a `main` depois que o #2 entrar.
 - Libera o endereço da Vercel na rede do ambiente (passo 15).
 - Abre o formulário seguro da chave nova (passo 19).
-- Cria a rotina da manhã no horário que você escolher.
 - Marca as etapas como prontas depois dos testes de aceite.

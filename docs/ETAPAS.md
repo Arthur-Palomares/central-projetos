@@ -77,7 +77,7 @@ Plano: [2026-12-05-etapa-2-trello.md](superpowers/plans/2026-12-05-etapa-2-trell
 
 ## Etapa 3: Resultados (métricas e relatórios automáticos) 🟨
 
-Plano: [2026-12-07-etapa-3-resultados.md](superpowers/plans/2026-12-07-etapa-3-resultados.md), aprovado em 07/12. Código pronto na branch `etapa-3-resultados`; falta o merge e criar as duas rotinas.
+Plano: [2026-12-07-etapa-3-resultados.md](superpowers/plans/2026-12-07-etapa-3-resultados.md), aprovado em 07/12. Código no ar desde 07/12 (PR #4) e as duas rotinas criadas (todo dia 7h07; sexta 7h34). Falta ligar o conector do Meta Ads na rotina da manhã e o teste de aceite da sexta.
 
 - **Só a conta Meta da IQuattro** (CA - iQuattro Main) por enquanto. Dominit, Injection e Legion entram quando o Arthur tiver acesso. Google fica para depois.
 - **Coleta:** a rotina da manhã do Claude (7h30) lê o Meta pelo conector, só leitura, e grava com `gravar_metricas`. Sem token do Meta na Vercel. Ver [rotina-manha.md](rotina-manha.md).
