@@ -1,13 +1,21 @@
 // Banco em memória que imita o pedaço do PostgREST usado pelo núcleo.
 // Para testes e para o modo demonstração do app: entende filtros eq., neq., lt., lte.,
-// gt., gte., in.(...), ilike.*x* e is.null, order=col[.asc|.desc][.nullsfirst|.nullslast],
-// e as funções classificar_item_caixa (espelho da 0005) e gravar_metricas (0006).
+// gt., gte., in.(...), ilike.*x*, is.null, not.<filtro> e and=(...), order=col[.asc|.desc][.nullsfirst|.nullslast],
+// e as funções classificar_item_caixa (0005), gravar_metricas e gravar_criativos (0007).
 import { randomUUID } from 'node:crypto'
 import type { Rest } from './supabase-rest.ts'
 
 type Linha = Record<string, unknown>
 
 function casa(linha: Linha, coluna: string, expr: string): boolean {
+  if (coluna === 'and') {
+    // and=(col.op.valor,col.op.valor)
+    return expr.replace(/^\(|\)$/g, '').split(',').every((p) => {
+      const i = p.indexOf('.')
+      return casa(linha, p.slice(0, i), p.slice(i + 1))
+    })
+  }
+  if (expr.startsWith('not.')) return !casa(linha, coluna, expr.slice(4))
   const v = linha[coluna]
   const i = expr.indexOf('.')
   const op = expr.slice(0, i)
@@ -20,7 +28,7 @@ function casa(linha: Linha, coluna: string, expr: string): boolean {
     case 'gt': return v != null && String(v) > alvo
     case 'gte': return v != null && String(v) >= alvo
     case 'is': return alvo === 'null' ? v == null : v != null
-    case 'in': return alvo.replace(/^\(|\)$/g, '').split(',').includes(String(v))
+    case 'in': return alvo.replace(/^\(|\)$/g, '').split(',').map((x) => x.replace(/^"|"$/g, '')).includes(String(v))
     case 'ilike': {
       const re = new RegExp(`^${alvo.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'is')
       return v != null && re.test(String(v))
@@ -94,6 +102,7 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
     async rpc(fn, args) {
       chamadas.push({ metodo: 'RPC', tabela: fn, corpo: args })
       if (fn === 'gravar_metricas') return gravarMetricas(args as { p_conta: string; p_de: string; p_ate: string; p_linhas: Linha[] }) as never
+      if (fn === 'gravar_criativos') return gravarCriativos(args as { p_conta: string; p_itens: Linha[] }) as never
       if (fn !== 'classificar_item_caixa') throw new Error(`rpc não suportada no teste: ${fn}`)
       return classificar(args as { p_item: string; p_destino: string; p_dados: Linha }) as never
     },
@@ -127,18 +136,19 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
     }
     throw new Error('Destino inválido: use tarefa, retorno ou descartar.')
   }
-  /** Espelho em JS de public.gravar_metricas (supabase/migrations/0006). */
+  /** Espelho em JS de public.gravar_metricas (supabase/migrations/0007: por anúncio). */
   function gravarMetricas({ p_conta, p_de, p_ate, p_linhas }: { p_conta: string; p_de: string; p_ate: string; p_linhas: Linha[] }) {
     const conta = t('contas_anuncio').find((c) => c.id === p_conta)
     if (!conta) throw new Error('Conta de anúncio não encontrada.')
     if (!conta.ativo) throw new Error(`A conta ${conta.nome ?? conta.conta_id} está desativada na Central.`)
-    tabelas.metricas_campanha = t('metricas_campanha').filter(
+    tabelas.metricas_anuncio = t('metricas_anuncio').filter(
       (l) => !(l.conta_anuncio_id === p_conta && String(l.data) >= p_de && String(l.data) <= p_ate),
     )
     let investimento = 0
     for (const l of p_linhas ?? []) {
       if (String(l.data) < p_de || String(l.data) > p_ate) throw new Error(`Linha fora do período (${p_de} a ${p_ate}): ${l.data}.`)
-      t('metricas_campanha').push({
+      if (!l.anuncio_id || !l.conjunto_id || !l.campanha_id) throw new Error('Cada linha precisa de campanha_id, conjunto_id e anuncio_id.')
+      t('metricas_anuncio').push({
         id: randomUUID(), conta_anuncio_id: p_conta, projeto_id: conta.projeto_id, cliente_id: conta.cliente_id,
         resultados_tipo: {}, ...l,
       })
@@ -149,9 +159,38 @@ export function criarRestMemoria(inicial: Record<string, Linha[]> = {}) {
     t('sincronizacoes').push({
       id: randomUUID(), fonte: 'meta', inicio: new Date().toISOString(), fim: new Date().toISOString(),
       criadas: (p_linhas ?? []).length, atualizadas: 0, erro: null,
-      detalhe: { conta: conta.conta_id, de: p_de, ate: p_ate, investimento },
+      detalhe: { conta: conta.conta_id, de: p_de, ate: p_ate, investimento, nivel: 'anuncio' },
     })
     return { linhas: (p_linhas ?? []).length, investimento, de: p_de, ate: p_ate }
+  }
+
+  /** Espelho em JS de public.gravar_criativos (0007). */
+  function gravarCriativos({ p_conta, p_itens }: { p_conta: string; p_itens: Linha[] }) {
+    const conta = t('contas_anuncio').find((c) => c.id === p_conta)
+    if (!conta) throw new Error('Conta de anúncio não encontrada.')
+    for (const i of p_itens ?? []) {
+      const atual = t('criativos').find((c) => c.conta_anuncio_id === p_conta && c.anuncio_id === i.anuncio_id)
+      if (!atual) {
+        t('criativos').push({
+          id: randomUUID(), conta_anuncio_id: p_conta, projeto_id: conta.projeto_id, cliente_id: conta.cliente_id,
+          miniatura_path: null, atualizado_em: new Date().toISOString(), ...i,
+        })
+        continue
+      }
+      const trocou = (i.criativo_id ?? null) !== (atual.criativo_id ?? null)
+      Object.assign(atual, {
+        criativo_id: i.criativo_id ?? null,
+        tipo: i.tipo ?? atual.tipo,
+        titulo: i.titulo ?? null,
+        texto: i.texto ?? null,
+        miniatura_url: i.miniatura_url ?? atual.miniatura_url,
+        miniatura_path: trocou ? null : atual.miniatura_path,
+        link_facebook: i.link_facebook ?? atual.link_facebook,
+        link_instagram: i.link_instagram ?? atual.link_instagram,
+        atualizado_em: new Date().toISOString(),
+      })
+    }
+    return { criativos: (p_itens ?? []).length }
   }
   return { rest, tabelas, chamadas }
 }

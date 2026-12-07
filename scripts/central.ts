@@ -25,11 +25,16 @@ Uso: npx tsx scripts/central.ts <comando> [opções]
                [--cliente Y] [--pessoa Nome] [--prazo AAAA-MM-DD]
   resolver-retorno <id>
   caixa [--projeto X]          Itens novos da caixa de entrada
-  metricas --cliente Y [--projeto X] [--de AAAA-MM-DD] [--ate AAAA-MM-DD]
+  metricas --cliente Y | --conta Z [--projeto X] [--de AAAA-MM-DD] [--ate AAAA-MM-DD] [--campanha nome]
+               Com --campanha, abre os conjuntos e anúncios da campanha.
   contas                       Contas de anúncio, resultado principal e até que dia há números
   gravar-metricas --arquivo dados.json
                Grava números de anúncio. O JSON tem { conta, de, ate, linhas: [...] }
-               (mesmo formato da ferramenta gravar_metricas). Substitui o período: não duplica.
+               (mesmo formato da ferramenta gravar_metricas; uma linha por anúncio e dia).
+               Substitui o período: não duplica.
+  gravar-criativos --arquivo criativos.json
+               O JSON tem { conta, itens: [{ anuncio_id, criativo_id, tipo, titulo, texto,
+               miniatura_url, link_facebook, link_instagram }] }.
 
 Projetos: iquattro, dominit, injection, legion (aceita nome, sem acento).
 Status: a_fazer, em_andamento (fazendo), aguardando, concluida (feito).`
@@ -114,7 +119,7 @@ export async function executar({ comando, posicionais, flags }: Args, rest: Rest
     case 'caixa':
       return c.listarCaixa({ projeto: f('projeto') })
     case 'metricas':
-      return c.verMetricas({ cliente: f('cliente'), projeto: f('projeto'), de: f('de'), ate: f('ate') })
+      return c.verMetricas({ cliente: f('cliente'), conta: f('conta'), projeto: f('projeto'), de: f('de'), ate: f('ate'), campanha: f('campanha') })
     case 'contas':
       return c.listarContasAnuncio()
     case 'gravar-metricas': {
@@ -126,6 +131,16 @@ export async function executar({ comando, posicionais, flags }: Args, rest: Rest
         throw new Error(`Não consegui ler o JSON de ${arquivo}: ${(e as Error).message}`)
       }
       return c.gravarMetricas(dados)
+    }
+    case 'gravar-criativos': {
+      const arquivo = exigir(f('arquivo'), '--arquivo')
+      let dados: Parameters<typeof c.gravarCriativos>[0]
+      try {
+        dados = JSON.parse(readFileSync(arquivo, 'utf8'))
+      } catch (e) {
+        throw new Error(`Não consegui ler o JSON de ${arquivo}: ${(e as Error).message}`)
+      }
+      return c.gravarCriativos(dados)
     }
     default:
       throw new Error(`Comando desconhecido: ${comando}\n\n${AJUDA}`)

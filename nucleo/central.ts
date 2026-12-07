@@ -6,7 +6,8 @@ import { criarDados, ordenarTarefas, type Cadastro } from './dados.ts'
 import { fmtCurta, fmtDM, hojeSP, rotuloPrazo, somarDias } from './datas.ts'
 import { brl, falha, lerPrazo, numeroBR, plural } from './regras.ts'
 import type { Rest } from './supabase-rest.ts'
-import { criarMetricas, nomeConta, rotuloStatus, rotuloTipo, singular, type EntradaMetrica, type ResumoMetricas, type Totais } from './metricas.ts'
+import { normalizar } from './nomes.ts'
+import { criarMetricas, nomeConta, rotuloStatus, rotuloTipo, singular, type EntradaCriativo, type EntradaMetrica, type NoMetrica, type ResumoMetricas, type Totais } from './metricas.ts'
 import { criarSincTrello, situacaoTrello } from './sinc-trello.ts'
 import { numerosRelatorio, textoRelatorio } from './textos.ts'
 import { ROTULO_STATUS, rotuloFechado, type Carga, type Relatorio, type Retorno, type Sincronizacao, type Status, type Tarefa } from './tipos.ts'
@@ -76,6 +77,34 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     return `${oque} ${v < 0 ? 'caiu' : 'subiu'} ${Math.abs(v).toFixed(0)}%`
   }
 
+  /** "- Nome [ativa]: R$ 200,00 · 10 leads · R$ 20,00 por lead (antes R$ 50,00)" */
+  function linhaNo(r: ResumoMetricas, c: NoMetrica, prefixo: string) {
+    const st = c.status ? ` [${rotuloStatus(c.status)}]` : ''
+    let res: string
+    if (c.principal) {
+      res = `${numeroBR(c.resultados)} ${c.resultados === 1 ? singular(r.rotulo) : r.rotulo}${c.cpr != null ? ` · ${brl(c.cpr)} por ${singular(r.rotulo)}` : ''}`
+      if (c.cpr != null && c.cprAnterior != null) res += ` (antes ${brl(c.cprAnterior)})`
+    } else {
+      res = c.rotuloProprio ? `${numeroBR(c.resultadoProprio)} ${c.rotuloProprio} (não conta como ${singular(r.rotulo)})` : 'sem resultado'
+    }
+    return `${prefixo}${c.nome}${st}: ${brl(c.investimento)} · ${res}`
+  }
+
+  /** Uma campanha aberta: conjuntos e, dentro de cada um, os anúncios. */
+  function textoCampanha(r: ResumoMetricas, termo: string): string {
+    const t = normalizar(termo)
+    const achadas = r.campanhas.filter((c) => c.id === termo.trim() || normalizar(c.nome).includes(t))
+    if (!achadas.length) return `Nenhuma campanha com "${termo}" gastou de ${fmtDM(r.de)} a ${fmtDM(r.ate)}. Campanhas: ${r.campanhas.map((c) => c.nome).join('; ') || 'nenhuma'}.`
+    if (achadas.length > 1) return `Mais de uma campanha com "${termo}": ${achadas.map((c) => c.nome).join('; ')}. Seja mais específico.`
+    const c = achadas[0]
+    const L = [`${fmtDM(r.de)} a ${fmtDM(r.ate)} (antes: ${fmtDM(r.deAnt)} a ${fmtDM(r.ateAnt)})`, linhaNo(r, c, 'Campanha: ')]
+    for (const cj of c.filhos) {
+      L.push('', linhaNo(r, cj, 'Conjunto: '))
+      for (const a of cj.filhos) L.push(linhaNo(r, a, '  - '))
+    }
+    return L.join('\n')
+  }
+
   function textoMetricas(cad: Cadastro, r: ResumoMetricas): string {
     const c0 = r.contas[0]
     const cliente = cad.cli.get(c0.cliente_id)?.nome ?? '?'
@@ -93,17 +122,7 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     if (vars.length) L.push(`${vars.join('; ')} vs. o período anterior.`)
     if (r.campanhas.length) {
       L.push('', 'Campanhas no período:')
-      for (const c of r.campanhas.slice(0, 8)) {
-        const st = c.status ? ` [${rotuloStatus(c.status)}]` : ''
-        let res: string
-        if (c.principal) {
-          res = `${numeroBR(c.resultados)} ${c.resultados === 1 ? singular(r.rotulo) : r.rotulo}${c.cpr != null ? ` · ${brl(c.cpr)} por ${singular(r.rotulo)}` : ''}`
-          if (c.cpr != null && c.cprAnterior != null) res += ` (antes ${brl(c.cprAnterior)})`
-        } else {
-          res = c.rotuloProprio ? `${numeroBR(c.resultadoProprio)} ${c.rotuloProprio} (não conta como ${singular(r.rotulo)})` : 'sem resultado'
-        }
-        L.push(`- ${c.nome}${st}: ${brl(c.investimento)} · ${res}`)
-      }
+      for (const c of r.campanhas.slice(0, 8)) L.push(linhaNo(r, c, '- '))
       if (r.campanhas.length > 8) L.push(`- e mais ${r.campanhas.length - 8} campanhas`)
     }
     const outros = r.tipos.filter((t) => !t.principal)
@@ -337,14 +356,25 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
       ].filter(Boolean).join('\n')
     },
 
-    /** Período (padrão: os 7 dias até ontem) vs. o período anterior do mesmo tamanho. */
-    async verMetricas(f: { cliente?: string; projeto?: string; de?: string; ate?: string }): Promise<string> {
+    /**
+     * Período (padrão: os 7 dias até ontem) vs. o período anterior do mesmo tamanho.
+     * Por cliente ou por conta; com `campanha`, abre os conjuntos e anúncios dela.
+     */
+    async verMetricas(f: { cliente?: string; conta?: string; projeto?: string; de?: string; ate?: string; campanha?: string }): Promise<string> {
       const cad = await d.cadastro()
-      const p = f.projeto ? cad.projeto(f.projeto) : undefined
-      const cli = cad.cliente(f.cliente ?? falha('Cliente obrigatório (--cliente).'), p)
-      const r = await m.resumo({ cliente: cli.id, de: f.de && lerPrazo(f.de), ate: f.ate && lerPrazo(f.ate) })
-      if (!r) return `${cli.nome} não tem conta de anúncio na Central. Contas: use listar_contas_anuncio.`
-      return textoMetricas(cad, r)
+      const de = f.de && lerPrazo(f.de)
+      const ate = f.ate && lerPrazo(f.ate)
+      let r: ResumoMetricas | null
+      if (f.conta) {
+        r = await m.resumo({ conta: f.conta, de, ate })
+      } else {
+        const p = f.projeto ? cad.projeto(f.projeto) : undefined
+        const cli = cad.cliente(f.cliente ?? falha('Informe o cliente ou a conta (--cliente ou --conta).'), p)
+        r = await m.resumo({ cliente: cli.id, de, ate })
+        if (!r) return `${cli.nome} não tem conta de anúncio na Central. Contas: use listar_contas_anuncio.`
+      }
+      if (!r) return 'Conta sem números.'
+      return f.campanha ? textoCampanha(r, f.campanha) : textoMetricas(cad, r)
     },
 
     async listarContasAnuncio(): Promise<string> {
@@ -370,9 +400,14 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
       })
       const per = a.de === a.ate ? fmtDM(a.de!) : `${fmtDM(a.de!)} a ${fmtDM(a.ate!)}`
       return [
-        `Gravado: ${nomeConta(r.conta)}, ${per}: ${plural(r.linhas, 'linha', 'linhas')}, ${plural(r.campanhas, 'campanha', 'campanhas')}, ${brl(r.investimento)}, ${numeroBR(r.resultados)} ${r.resultados === 1 ? singular(r.conta.rotulo_resultado) : r.conta.rotulo_resultado}.`,
+        `Gravado: ${nomeConta(r.conta)}, ${per}: ${plural(r.linhas, 'linha', 'linhas')}, ${plural(r.campanhas, 'campanha', 'campanhas')}, ${plural(r.anuncios, 'anúncio', 'anúncios')}, ${brl(r.investimento)}, ${numeroBR(r.resultados)} ${r.resultados === 1 ? singular(r.conta.rotulo_resultado) : r.conta.rotulo_resultado}.`,
         'O período foi substituído inteiro: gravar de novo não duplica.',
       ].join('\n')
+    },
+
+    async gravarCriativos(a: { conta?: string; itens?: EntradaCriativo[] }): Promise<string> {
+      const r = await m.gravarCriativos({ conta: a.conta ?? falha('Conta obrigatória (id, número da conta ou nome).'), itens: a.itens ?? [] })
+      return `Criativos gravados: ${nomeConta(r.conta)}, ${plural(r.criativos, 'anúncio', 'anúncios')}. A miniatura é copiada pelo app; o vídeo abre no Facebook ou no Instagram.`
     },
   }
 }

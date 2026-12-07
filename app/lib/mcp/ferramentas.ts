@@ -159,8 +159,15 @@ export const FERRAMENTAS: Ferramenta[] = [
   }),
   def({
     nome: 'ver_metricas', titulo: 'Ver métricas', leitura: true,
-    descricao: 'Números de anúncio de um cliente: os 7 dias até ontem contra os 7 anteriores (ou o período pedido). Traz investimento, resultado principal (ex.: leads), custo por resultado, variação e cada campanha.',
-    entrada: z.object({ cliente: z.string().min(1), projeto: projeto.optional(), de: data('Início').optional(), ate: data('Fim').optional() }),
+    descricao: 'Números de anúncio de um cliente ou de uma conta: os 7 dias até ontem contra os 7 anteriores (ou o período pedido). Traz investimento, resultado principal (ex.: leads), custo por resultado, variação e cada campanha. Com campanha, abre os conjuntos e os anúncios dela.',
+    entrada: z.object({
+      cliente: z.string().min(1).optional(),
+      conta: z.string().min(1).optional().describe('Conta: id, número no Meta ou nome (no lugar do cliente)'),
+      projeto: projeto.optional(),
+      de: data('Início').optional(),
+      ate: data('Fim').optional(),
+      campanha: z.string().min(1).optional().describe('Nome (ou parte) ou id da campanha para ver conjuntos e anúncios'),
+    }),
     executar: (c, a) => c.verMetricas(a),
   }),
   def({
@@ -171,7 +178,7 @@ export const FERRAMENTAS: Ferramenta[] = [
   }),
   def({
     nome: 'gravar_metricas', titulo: 'Gravar métricas', leitura: false,
-    descricao: 'Grava os números de um período de uma conta (uma linha por dia e campanha), SUBSTITUINDO o que havia nesse período: gravar de novo não duplica. Período sem gasto: mande linhas vazias para marcar a coleta. Só a rotina da manhã usa.',
+    descricao: 'Grava os números de um período de uma conta (uma linha por dia e anúncio, com a campanha e o conjunto), SUBSTITUINDO o que havia nesse período: gravar de novo não duplica. Período sem gasto: mande linhas vazias para marcar a coleta. Só a rotina da manhã usa.',
     entrada: z.object({
       conta: z.string().describe('Conta: id, número da conta no Meta ou nome'),
       de: data('Primeiro dia'),
@@ -180,16 +187,38 @@ export const FERRAMENTAS: Ferramenta[] = [
         data: data('Dia'),
         campanha_id: z.string(),
         campanha_nome: z.string().optional(),
-        status: z.string().optional().describe('ACTIVE, PAUSED…'),
+        conjunto_id: z.string(),
+        conjunto_nome: z.string().optional(),
+        anuncio_id: z.string(),
+        anuncio_nome: z.string().optional(),
+        status: z.string().optional().describe('effective_status do anúncio: ACTIVE, PAUSED, CAMPAIGN_PAUSED…'),
         investimento: numero.describe('Valor gasto no dia, em reais'),
         impressoes: numero.optional(),
         cliques: numero.optional(),
         resultados: z.record(z.string(), numero).optional()
           .describe('Resultados do dia por tipo, como o Meta indica: {"actions:offsite_conversion.fb_pixel_lead": 2}'),
-        tipo_resultado: z.string().optional().describe('Indicador de resultado da campanha (padrão: o primeiro de resultados)'),
+        tipo_resultado: z.string().optional().describe('Indicador de resultado do anúncio (padrão: o primeiro de resultados)'),
       })),
     }),
     executar: (c, a) => c.gravarMetricas(a),
+  }),
+  def({
+    nome: 'gravar_criativos', titulo: 'Gravar criativos', leitura: false,
+    descricao: 'Grava o criativo de cada anúncio (tipo, título, texto, miniatura e links do post no Facebook e no Instagram) para o app mostrar. Atualiza sem duplicar. Só a rotina da manhã usa.',
+    entrada: z.object({
+      conta: z.string().describe('Conta: id, número da conta no Meta ou nome'),
+      itens: z.array(z.object({
+        anuncio_id: z.string(),
+        criativo_id: z.string().optional(),
+        tipo: z.string().optional().describe('VIDEO, PHOTO, SHARE…'),
+        titulo: z.string().optional(),
+        texto: z.string().optional(),
+        miniatura_url: z.string().optional().describe('thumbnail_url do criativo (link https do Meta)'),
+        link_facebook: z.string().optional().describe('Link do post/reel: URL, "/reel/123/" ou o effective_object_story_id'),
+        link_instagram: z.string().optional().describe('Permalink do post no Instagram, se houver'),
+      })),
+    }),
+    executar: (c, a) => c.gravarCriativos(a),
   }),
   def({
     nome: 'ver_relatorio', titulo: 'Ver relatório', leitura: true,

@@ -17,7 +17,7 @@ export function MetricasCompactas({ itens }: { itens: { clienteId: string; clien
           const v = variacao(r.variacaoCpr, true)
           return (
             <li key={clienteId}>
-              <Link href={`/campanhas?c=${clienteId}`} className="cartao block px-3.5 py-3 hover:bg-hover">
+              <Link href={r.contas[0] ? `/campanhas?conta=${r.contas[0].id}` : '/campanhas'} className="cartao block px-3.5 py-3 hover:bg-hover">
                 <div className="flex items-center gap-2 text-[13px]">
                   <span className="font-semibold text-fg2 truncate">{cliente}</span>
                   <span className="text-mut text-[11.5px] num">{fmtDM(r.de)} a {fmtDM(r.ate)}</span>

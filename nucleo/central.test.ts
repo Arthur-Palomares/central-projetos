@@ -35,7 +35,8 @@ function base() {
       { id: 'r1', tipo: 'prometido', assunto: 'Mandar orçamento', projeto_id: P.leg, cliente_id: null, pessoa_id: 'pe-rice', prazo: '2026-12-05', status: 'aberto', criado_em: '2026-12-02T12:00:00Z' },
     ],
     caixa_entrada: [],
-    metricas_campanha: [],
+    metricas_anuncio: [],
+    criativos: [],
     contas_anuncio: [
       { id: 'ca-a', projeto_id: P.inj, cliente_id: C.a, plataforma: 'meta', conta_id: '111', nome: 'Conta A', ativo: true, resultado_principal: ['lead'], rotulo_resultado: 'leads', coletado_ate: null, coletado_em: null },
     ],
@@ -183,10 +184,10 @@ describe('central', () => {
     })
     it('compara os 7 dias até ontem com os 7 anteriores, com campanhas e outros resultados', async () => {
       await central.gravarMetricas({ conta: '111', de: '2026-11-20', ate: '2026-12-03', linhas: [
-        { data: '2026-11-25', campanha_id: 'x', campanha_nome: 'Leads', investimento: 100, resultados: { 'actions:lead': 2 } },
-        { data: '2026-12-01', campanha_id: 'x', campanha_nome: 'Leads', status: 'ACTIVE', investimento: 100, resultados: { 'actions:lead': 4 } },
-        { data: '2026-12-03', campanha_id: 'x', campanha_nome: 'Leads', status: 'ACTIVE', investimento: 100, resultados: { 'actions:lead': 6 } },
-        { data: '2026-12-03', campanha_id: 'v', campanha_nome: 'Vídeo', status: 'PAUSED', investimento: 50, resultados: { video_thruplay_watched_actions: 5000 } },
+        { data: '2026-11-25', campanha_id: 'x', campanha_nome: 'Leads', conjunto_id: 'x1', conjunto_nome: 'Aberto', anuncio_id: 'xa', anuncio_nome: 'Vídeo A', investimento: 100, resultados: { 'actions:lead': 2 } },
+        { data: '2026-12-01', campanha_id: 'x', campanha_nome: 'Leads', conjunto_id: 'x1', conjunto_nome: 'Aberto', anuncio_id: 'xa', anuncio_nome: 'Vídeo A', status: 'ACTIVE', investimento: 100, resultados: { 'actions:lead': 4 } },
+        { data: '2026-12-03', campanha_id: 'x', campanha_nome: 'Leads', conjunto_id: 'x2', conjunto_nome: 'Remarketing', anuncio_id: 'xb', anuncio_nome: 'Imagem B', status: 'ACTIVE', investimento: 100, resultados: { 'actions:lead': 6 } },
+        { data: '2026-12-03', campanha_id: 'v', campanha_nome: 'Vídeo', conjunto_id: 'v1', anuncio_id: 'va', status: 'PAUSED', investimento: 50, resultados: { video_thruplay_watched_actions: 5000 } },
       ] })
       const txt = await central.verMetricas({ cliente: 'cliente a' })
       expect(txt).toContain('Cliente A (Injection) · Meta: Conta A')
@@ -196,17 +197,24 @@ describe('central', () => {
       expect(txt).toContain('- Leads [ativa]: R$ 200,00 · 10 leads · R$ 20,00 por lead (antes R$ 50,00)')
       expect(txt).toContain('- Vídeo [pausada]: R$ 50,00 · 5.000 ThruPlays (não conta como lead)')
       expect(txt).toContain('Números até 03/12.')
+      const camp = await central.verMetricas({ conta: '111', ate: '2026-12-03', campanha: 'leads' })
+      expect(camp).toContain('Campanha: Leads [ativa]: R$ 200,00 · 10 leads')
+      expect(camp).toContain('Conjunto: Aberto [ativa]: R$ 100,00 · 4 leads · R$ 25,00 por lead (antes R$ 50,00)')
+      expect(camp).toContain('  - Imagem B [ativa]: R$ 100,00 · 6 leads · R$ 16,67 por lead')
+      expect(await central.verMetricas({ conta: '111', ate: '2026-12-03', campanha: 'nada' })).toContain('Nenhuma campanha com "nada"')
     })
   })
 
   describe('contas e gravação de métricas', () => {
     it('lista as contas com o resultado principal e grava sem duplicar', async () => {
       expect(await central.listarContasAnuncio()).toContain('- Conta A (Meta 111) · Injection › Cliente A · resultado principal "leads": Leads [lead] · ainda sem números')
-      const linhas = [{ data: '2026-12-03', campanha_id: 'x', investimento: '10,50', resultados: { lead: 1 } }]
+      const linhas = [{ data: '2026-12-03', campanha_id: 'x', conjunto_id: 'y', anuncio_id: 'z', investimento: '10,50', resultados: { lead: 1 } }]
       await central.gravarMetricas({ conta: 'conta a', de: '2026-12-03', ate: '2026-12-03', linhas })
       const txt = await central.gravarMetricas({ conta: 'conta a', de: '2026-12-03', ate: '2026-12-03', linhas })
-      expect(txt).toContain('Gravado: Conta A, 03/12: 1 linha, 1 campanha, R$ 10,50, 1 lead.')
-      expect(db.tabelas.metricas_campanha).toHaveLength(1)
+      expect(txt).toContain('Gravado: Conta A, 03/12: 1 linha, 1 campanha, 1 anúncio, R$ 10,50, 1 lead.')
+      expect(db.tabelas.metricas_anuncio).toHaveLength(1)
+      expect(await central.gravarCriativos({ conta: '111', itens: [{ anuncio_id: 'z', tipo: 'VIDEO', link_facebook: '/reel/9/' }] })).toContain('Criativos gravados: Conta A, 1 anúncio.')
+      expect(db.tabelas.criativos[0]).toMatchObject({ projeto_id: P.inj, link_facebook: 'https://www.facebook.com/reel/9/' })
       expect(await central.listarContasAnuncio()).toContain('números até 03/12')
     })
     it('o resumo do dia avisa quando os números estão velhos', async () => {

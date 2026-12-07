@@ -72,7 +72,8 @@ function semente(): Record<string, Linha[]> {
         coletado_ate: d(-1), coletado_em: ts(-0.3),
       },
     ],
-    metricas_campanha: metricasDemo(d),
+    metricas_anuncio: metricasDemo(d),
+    criativos: criativosDemo(),
     trello_quadros: [
       { id: 'tq1', quadro_id: 'demo-q1', nome: 'IQuattro · Desenvolvimento', url: 'https://trello.com/b/demo1', projeto_id: P.iq, cliente_id: null, so_meus: true, listas: null, ativo: true, criado_em: ts(-3) },
     ],
@@ -80,29 +81,78 @@ function semente(): Record<string, Linha[]> {
   }
 }
 
-/** 28 dias de números de 3 campanhas, com leads, entradas no grupo e vídeo (determinístico). */
+type AnuncioDemo = { id: string; nome: string; peso: number }
+type ConjuntoDemo = { id: string; nome: string; anuncios: AnuncioDemo[] }
+const CAMPANHAS_DEMO: { id: string; nome: string; tipo: string; inv: number; taxa: number; conjuntos: ConjuntoDemo[] }[] = [
+  {
+    id: 'dc1', nome: '[LP FORM] LEADS | ERP', tipo: 'offsite_conversion.fb_pixel_lead', inv: 40, taxa: 0.012,
+    conjuntos: [
+      { id: 'dc1-1', nome: 'DIRETO (ERP) - ABERTO - STORIES/FEED', anuncios: [
+        { id: 'dc1-1-a', nome: '[LP INDUSTRIA] ACHA O IQUATTRO CARO', peso: 0.7 },
+        { id: 'dc1-1-b', nome: '[LP INDUSTRIA] TAG PEDÁGIO', peso: 0.3 },
+      ] },
+      { id: 'dc1-2', nome: 'REMARKETING - DESTINO SITE', anuncios: [
+        { id: 'dc1-2-a', nome: '[LP INDUSTRIA] CUSTO OU INVESTIMENTO', peso: 1 },
+      ] },
+    ],
+  },
+  {
+    id: 'dc2', nome: '[GRUPO WHATSAPP] CONTADORES', tipo: 'offsite_conversion.fb_pixel_custom.LeadComunidade', inv: 20, taxa: 0.6,
+    conjuntos: [
+      { id: 'dc2-1', nome: 'ABERTO - BRASIL - LP COMUNIDADE', anuncios: [
+        { id: 'dc2-1-a', nome: '[LP COMUNIDADE] TEM GENTE PAGANDO CARO', peso: 1 },
+      ] },
+    ],
+  },
+  {
+    id: 'dc3', nome: '[VIDEO VIEW] PF E RMKT', tipo: 'video_thruplay_watched_actions', inv: 10, taxa: 90,
+    conjuntos: [
+      { id: 'dc3-1', nome: 'ABERTO - DESTINO PERFIL', anuncios: [
+        { id: 'dc3-1-a', nome: 'AD6 - VID - Desafios geracionais', peso: 0.8 },
+        { id: 'dc3-1-b', nome: 'AD4 - VID - Máquinas não decidem', peso: 0.2 },
+      ] },
+    ],
+  },
+]
+
+/** 70 dias de números por anúncio, com leads, entradas no grupo e vídeo (determinístico). */
 function metricasDemo(d: (n: number) => string): Linha[] {
-  const campanhas = [
-    { id: 'dc1', nome: '[LP FORM] LEADS | ERP', tipo: 'offsite_conversion.fb_pixel_lead', inv: 40, taxa: 0.012 },
-    { id: 'dc2', nome: '[GRUPO WHATSAPP] CONTADORES', tipo: 'offsite_conversion.fb_pixel_custom.LeadComunidade', inv: 20, taxa: 0.6 },
-    { id: 'dc3', nome: '[VIDEO VIEW] PF E RMKT', tipo: 'video_thruplay_watched_actions', inv: 10, taxa: 90 },
-  ]
   const linhas: Linha[] = []
-  for (let i = 28; i >= 1; i--) {
-    campanhas.forEach((c, k) => {
-      const onda = 1 + 0.35 * Math.sin(i * 1.7 + k)
-      const investimento = Math.round(c.inv * onda * (i <= 7 ? 1.1 : 1) * 100) / 100
-      const valor = c.tipo.startsWith('video') ? Math.round(investimento * c.taxa) : Math.max(0, Math.round(investimento * c.taxa * (1 + 0.5 * Math.cos(i * 2.3 + k)) / (c.tipo.endsWith('lead') ? 0.4 : 1)))
-      const principal = c.tipo.startsWith('video') ? 0 : valor
-      linhas.push({
-        id: `dm-${c.id}-${i}`, conta_anuncio_id: 'ca-demo', projeto_id: 'p-iq', cliente_id: 'c-iq', data: d(-i),
-        campanha_id: c.id, campanha_nome: c.nome, status: 'ACTIVE', investimento,
-        impressoes: Math.round(investimento * 55), cliques: Math.round(investimento * 1.4),
-        resultados: principal, tipo_resultado: c.tipo, resultados_tipo: { [c.tipo]: valor },
+  for (let i = 70; i >= 1; i--) {
+    CAMPANHAS_DEMO.forEach((c, k) => {
+      const nConj = c.conjuntos.length
+      c.conjuntos.forEach((cj, j) => {
+        cj.anuncios.forEach((a, m) => {
+          const onda = 1 + 0.35 * Math.sin(i * 1.7 + k + j + m)
+          const investimento = Math.round((c.inv / nConj) * a.peso * onda * (i <= 7 ? 1.1 : 1) * 100) / 100
+          const valor = c.tipo.startsWith('video')
+            ? Math.round(investimento * c.taxa)
+            : Math.max(0, Math.round(investimento * c.taxa * (1 + 0.5 * Math.cos(i * 2.3 + k + m)) / (c.tipo.endsWith('lead') ? 0.4 : 1)))
+          linhas.push({
+            id: `dm-${a.id}-${i}`, conta_anuncio_id: 'ca-demo', projeto_id: 'p-iq', cliente_id: 'c-iq', data: d(-i),
+            campanha_id: c.id, campanha_nome: c.nome, conjunto_id: cj.id, conjunto_nome: cj.nome, anuncio_id: a.id, anuncio_nome: a.nome,
+            status: a.id === 'dc1-1-b' ? 'PAUSED' : 'ACTIVE', investimento,
+            impressoes: Math.round(investimento * 55), cliques: Math.round(investimento * 1.4),
+            tipo_resultado: c.tipo, resultados_tipo: { [c.tipo]: valor },
+          })
+        })
       })
     })
   }
   return linhas
+}
+
+/** Um criativo falso por anúncio, com miniatura em /public/demo. */
+function criativosDemo(): Linha[] {
+  const anuncios = CAMPANHAS_DEMO.flatMap((c) => c.conjuntos.flatMap((cj) => cj.anuncios.map((a) => ({ a, video: c.tipo.startsWith('video') || a.id.endsWith('-a') }))))
+  return anuncios.map(({ a, video }, i) => ({
+    id: `cr-${a.id}`, conta_anuncio_id: 'ca-demo', projeto_id: 'p-iq', cliente_id: 'c-iq', anuncio_id: a.id, criativo_id: `k-${a.id}`,
+    tipo: video ? 'VIDEO' : 'PHOTO', titulo: i % 2 ? 'A partir de R$ 974/mês' : null,
+    texto: 'Texto de exemplo do anúncio (modo demonstração). Caro é seguir perdendo dinheiro com estoque errado e retrabalho.',
+    miniatura_url: `/demo/criativo-${(i % 3) + 1}.svg`, miniatura_path: null,
+    link_facebook: 'https://www.facebook.com/', link_instagram: i % 2 ? null : 'https://www.instagram.com/',
+    atualizado_em: new Date().toISOString(),
+  }))
 }
 
 /** Trello falso do modo demonstração: 2 quadros, cards meus, de outra pessoa e já concluídos. */
