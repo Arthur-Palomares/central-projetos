@@ -22,7 +22,7 @@ function base() {
     tarefas: [
       { id: 't1', titulo: 'Atrasada da Legion', projeto_id: P.leg, cliente_id: null, status: 'a_fazer', prazo: '2026-12-03', pediu_id: 'pe-rice' },
       { id: 't2', titulo: 'Hoje do Cliente A', projeto_id: P.inj, cliente_id: C.a, status: 'em_andamento', prazo: '2026-12-04', pediu_id: null },
-      { id: 't3', titulo: 'Concluída', projeto_id: P.leg, cliente_id: null, status: 'concluida', prazo: '2026-12-01', pediu_id: null },
+      { id: 't3', titulo: 'Concluída', projeto_id: P.leg, cliente_id: null, status: 'concluida', prazo: '2026-12-01', pediu_id: null, concluido_em: '2026-12-03T14:00:00Z' },
       { id: 't4', titulo: 'Sem prazo IQ', projeto_id: P.iq, cliente_id: null, status: 'aguardando', prazo: null, pediu_id: null },
     ],
     v_carga_projeto: [
@@ -89,6 +89,7 @@ describe('central', () => {
     it('todas inclui concluídas', async () => {
       const txt = await central.listarTarefas({ projeto: 'legion', todas: true })
       expect(txt).toContain('Concluída')
+      expect(txt).toContain('feita em 03/12')
     })
   })
 

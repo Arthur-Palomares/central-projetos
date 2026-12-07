@@ -2,6 +2,19 @@
 
 O que foi construído e decidido em cada etapa, mais recente em cima.
 
+- 2026-12-07: **Etapa 3 (código pronto, falta o merge e as rotinas).** Branch `etapa-3-resultados`.
+  - **Decisões do Arthur:** só a conta Meta da IQuattro por enquanto; resultado principal = leads; coleta pela rotina da manhã do Claude com o conector do Meta (só leitura, sem token na Vercel); relatório de sexta 8h em texto; aviso com mais de 2 dias sem número; Google depois.
+  - **Migração `0006`** (aplicada):
+    - `contas_anuncio` ganha `resultado_principal`, `rotulo_resultado`, `coletado_ate`, `coletado_em`;
+    - `metricas_campanha` ganha `resultados_tipo` (todos os tipos de resultado), `status`, `atualizado_em`;
+    - função `gravar_metricas`: substitui o período inteiro da conta (gravar de novo não duplica) e registra em `sincronizacoes`;
+    - cliente "IQuattro" e a conta CA - iQuattro Main cadastrados.
+  - **Núcleo:** `nucleo/metricas.ts` (preparar linhas, resumo contra o período anterior, situação da conta). O resultado principal é calculado na leitura.
+  - **Conector:** `listar_contas_anuncio`, `gravar_metricas` e `ver_metricas` reescrito; script ganhou `contas` e `gravar-metricas`.
+  - **App:** tela Campanhas, cartões na página do projeto, Ajustes → Contas de anúncio, aviso no Hoje.
+  - **Primeira coleta real:** 23/11 a 06/12 (70 linhas, 5 campanhas). 30/11–06/12: R$ 606,27, 115 leads, R$ 5,27 por lead, contra R$ 8,02 na semana anterior.
+  - **Testes:** 147 na raiz e 34 no app; telas conferidas no navegador em modo demonstração (computador e celular).
+
 - 2026-12-05: **Etapa 2 (código pronto, falta o Arthur).** Branch `etapa-2-trello`, que parte da etapa 1.
   - **Sincronização do Trello, só leitura:**
     - `nucleo/trello.ts`: cliente da API, com a chave no cabeçalho OAuth;

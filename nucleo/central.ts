@@ -28,7 +28,8 @@ export function criarCentral(rest: Rest, agora: () => Date = () => new Date()) {
     const pediu = cad.nomePessoa(t.pediu_id)
     const onde = comProjeto ? cad.alvo(t) : (t.cliente_id ? cad.cli.get(t.cliente_id)?.nome ?? '' : 'Geral')
     const fechado = t.status !== 'concluida' ? rotuloFechado(t.origem_dados) : null
-    return `- [${ROTULO_STATUS[t.status] ?? t.status}] ${t.titulo} · ${onde} · ${pr.texto}${pediu ? ` · pediu: ${pediu}` : ''}${fechado ? ` · ${fechado}` : ''} (id: ${t.id})`
+    const feita = t.status === 'concluida' && t.concluido_em ? ` · feita em ${fmtDM(hojeSP(new Date(t.concluido_em)))}` : ''
+    return `- [${ROTULO_STATUS[t.status] ?? t.status}] ${t.titulo} · ${onde} · ${pr.texto}${feita}${pediu ? ` · pediu: ${pediu}` : ''}${fechado ? ` · ${fechado}` : ''} (id: ${t.id})`
   }
 
   function linhaRetorno(cad: Cadastro, r: Retorno) {

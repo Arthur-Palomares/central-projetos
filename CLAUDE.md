@@ -44,10 +44,11 @@ Como acessar desta conversa, em ordem de preferência:
    - Caixa: `listar_caixa`, `mandar_para_caixa`, `classificar_item_caixa`.
    - Trello: `sincronizar_trello` (os cards da IQuattro entram sozinhos na caixa 1x por dia; não mande de novo com `mandar_para_caixa`).
    - Projeto, métricas e relatórios: `ver_projeto`, `ver_metricas`, `ver_relatorio`, `salvar_relatorio`.
+   - Anúncios: `listar_contas_anuncio`, `gravar_metricas` (só a rotina da manhã grava; os números vêm do conector do Meta, só leitura). Ver [docs/rotina-manha.md](docs/rotina-manha.md).
    - Se o servidor `central` não aparecer, a variável não está no ambiente: use o script (opção 2).
 2. **Script `scripts/central`**: `npx tsx scripts/central <comando>`. Comandos principais:
    - `resumo`: abertas, atrasadas e de hoje **por projeto**. Use para "quantas tarefas abertas tenho por projeto?" e "o que tenho hoje?".
-   - `tarefas --projeto legion` · `projeto injection` · `retornos` · `caixa` · `metricas --cliente "Cliente A"`
+   - `tarefas --projeto legion` · `projeto injection` · `retornos` · `caixa` · `metricas --cliente IQuattro` · `contas`
    - `criar-tarefa --titulo "..." --projeto legion [--cliente ...] [--prazo AAAA-MM-DD] [--pediu "Rice Davidson"]`
    - `atualizar-tarefa <id> --status feito` · `criar-retorno ...` · `resolver-retorno <id>`
    - `npx tsx scripts/central --ajuda` lista tudo. Datas em AAAA-MM-DD, fuso de São Paulo.
@@ -64,7 +65,7 @@ A base garante as regras sozinha: cliente de um projeto não entra em tarefa, re
 
 **O Arthur trabalha no app da Central** (projeto `central` na Vercel, código em `app/`), que lê e grava a mesma base.
 - Demanda que você detectar sozinho (Trello, WhatsApp, reunião) vai para a caixa com `mandar_para_caixa`. Tarefa direta só quando ele pedir.
-- Relatório semanal: veja [docs/automacao-relatorios.md](docs/automacao-relatorios.md). Fica sempre em rascunho; quem envia é ele.
+- Relatório semanal: veja [docs/rotina-relatorio.md](docs/rotina-relatorio.md) e [docs/automacao-relatorios.md](docs/automacao-relatorios.md). Fica sempre em rascunho; quem envia é ele.
 - O protótipo (artifact `945f3663-…`) foi aposentado na etapa 1. Não leia nem grave nele; não havia dados a migrar.
 
 ## Onde fica o contexto
