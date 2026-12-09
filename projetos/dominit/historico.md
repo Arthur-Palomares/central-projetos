@@ -2,6 +2,7 @@
 
 Decisões e acontecimentos importantes, mais recente em cima.
 
+- 2026-12-09 — LP de Google Ads (Search) publicada no WordPress da Dominit: https://dominit.com.br/lp-servicos-de-ti/ . Palavras-chave: consultoria de TI, consultoria AWS, contratar empresas de TI, suporte de TI, TI, empresas de TI. SEO feito só na LP (meta, OG, schema, sitemap, H1, celular) e indexação pedida no Search Console. Link registrado no Miro (Business Plan 2027: Estratégia de aquisição e Plano por canal > Google Ads). Em aberto: formulário ainda não grava leads; decidir 301 da página antiga /empresa-de-ti-em-sao-paulo/. Arquivos da LP ficam no OneDrive (frentes/dominit/lp-empresa-de-ti).
 - 2026-12-08 — Consultoria AWS é o produto principal. Persona definida: PMEs de tecnologia (software houses, SaaS e empresas de sistemas). Conteúdo amplo atrai; no contato próximo, especificar serviços de TI e AWS. Registrado no Miro (Business Plan 2027, frame da Dominit: Estratégia de aquisição e Público e ICP).
 - 2026-12-07 — As tarefas do Arthur na Dominit vão ficar na plataforma própria da Dominit. Ele vai ter acesso ao GitHub e vai criar um MCP para o Claude ler essas tarefas.
 - 2026-12-07 — Métricas (etapa 3): o Arthur ainda não tem acesso às contas de anúncio deste projeto. Nenhuma conta entra na Central por enquanto.

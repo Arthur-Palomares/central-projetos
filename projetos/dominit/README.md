@@ -8,6 +8,9 @@
 ## Como funciona
 O Eduardo fala pelo WhatsApp. O Dominit permite uso de contas pessoais na nuvem e de IA.
 
+## Páginas no ar
+- LP Google Ads "Serviços de TI": https://dominit.com.br/lp-servicos-de-ti/ (desde 2026-12-09)
+
 ## Clientes
 - (preencher)
 
