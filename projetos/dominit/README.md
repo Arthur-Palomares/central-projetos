@@ -10,6 +10,7 @@ O Eduardo fala pelo WhatsApp. O Dominit permite uso de contas pessoais na nuvem 
 
 ## Páginas no ar
 - LP Google Ads "Serviços de TI": https://dominit.com.br/lp-servicos-de-ti/ (desde 2026-12-09)
+- LP Google Ads "Consultoria AWS": https://dominit.com.br/lp-b-consultoria-aws/ (desde 2026-12-11)
 
 ## Clientes
 - (preencher)
